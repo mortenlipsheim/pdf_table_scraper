@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A flow for extracting text from specified regions of an image.
@@ -20,6 +21,7 @@ const CutoutSchema = z.object({
 
 const ExtractTextFromCutoutsInputSchema = z.object({
   imageDataUri: z.string().describe("The source image as a data URI."),
+  pdfDataUri: z.string().optional().describe("The source PDF as a data URI, used as a fallback."),
   cutouts: z.array(CutoutSchema).describe("An array of cutout regions to extract text from."),
 });
 export type ExtractTextFromCutoutsInput = z.infer<typeof ExtractTextFromCutoutsInputSchema>;
@@ -46,11 +48,10 @@ const extractTextFromCutoutsFlow = ai.defineFlow(
     outputSchema: ExtractTextFromCutoutsOutputSchema,
   },
   async ({ imageDataUri, cutouts }) => {
+    // This flow now only works with images, as PDF conversion is client-side.
     if (!imageDataUri.startsWith('data:image/')) {
-        // This is not an image, likely raw text or pdf data, which we can't process with cutouts.
-        // Returning empty extractions as we cannot perform visual OCR.
-        console.error("extractTextFromCutoutsFlow received non-image data. Cannot process cutouts.");
-        return { extractions: cutouts.map(() => ({ text: "[Image processing failed]" })) };
+        console.error("extractTextFromCutoutsFlow received non-image data. This should not happen if client-side conversion is working.");
+        return { extractions: cutouts.map(() => ({ text: "[Image processing failed: Invalid image data]" })) };
     }
 
     const base64Data = imageDataUri.split(',')[1];

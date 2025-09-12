@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -59,14 +60,7 @@ import {
 import { cn } from '@/lib/utils';
 import { extractTextFromCutouts } from '@/ai/flows/extract-text-flow';
 import { fetchPdfFromUrl } from '@/ai/flows/fetch-pdf-flow';
-
-// Mock function to replace the removed flow
-const convertPdfToImage = async (input: { pdfDataUri: string }): Promise<{ imageDataUri: string }> => {
-    console.warn("PDF to image conversion is currently disabled.");
-    // Return an empty or placeholder string to signify failure
-    return { imageDataUri: "" };
-}
-
+import { convertPdfToImage } from '@/lib/pdf-utils';
 
 type ExtractedTable = {
   cutoutIndex: number;
@@ -91,6 +85,7 @@ type DocumentConfig = {
   id: string;
   name: string;
   pdfUrl: string;
+  pdfDataUri: string | null;
   imageUrl: string | null;
   cutouts: Cutout[];
   extractedTables: ExtractedTable[];
@@ -101,6 +96,7 @@ const createNewDocument = (index: number): DocumentConfig => ({
     id: new Date().toISOString() + Math.random(),
     name: `Document ${index}`,
     pdfUrl: '',
+    pdfDataUri: null,
     imageUrl: null,
     cutouts: [],
     extractedTables: [],
@@ -150,53 +146,56 @@ export default function Home() {
     setDocuments(docs => docs.map(doc => doc.id === selectedDocId ? updater(doc) : doc));
   }
   
+  const processPdfData = async (pdfDataUri: string, sourceName: string) => {
+    setIsLoading(true);
+    try {
+      const { imageDataUri } = await convertPdfToImage({ pdfDataUri });
+
+      if (!imageDataUri) {
+        throw new Error(t('error.pdfConversionFailed'));
+      }
+      
+      updateSelectedDoc(doc => ({
+        ...doc,
+        pdfUrl: sourceName, 
+        pdfDataUri: pdfDataUri,
+        imageUrl: imageDataUri,
+        cutouts: [],
+        extractedTables: [],
+      }));
+      toast({
+        title: t('success.title'),
+        description: t('success.pdfConverted'),
+      });
+    } catch (error) {
+      console.error('Error converting PDF:', error);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      toast({
+        variant: 'destructive',
+        title: t('error.title'),
+        description: errorMessage,
+      });
+       updateSelectedDoc(doc => ({
+        ...doc,
+        pdfUrl: sourceName,
+        pdfDataUri: pdfDataUri,
+        imageUrl: null,
+        cutouts: [],
+        extractedTables: [],
+      }));
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setIsLoading(true);
     const reader = new FileReader();
     reader.onload = async (event) => {
-      try {
-        const pdfDataUri = event.target?.result as string;
-        const response = await convertPdfToImage({ pdfDataUri });
-        
-        if (!response.imageDataUri) {
-          toast({
-            variant: 'destructive',
-            title: t('error.title'),
-            description: t('error.pdfConversionFailed'),
-          });
-          updateSelectedDoc(doc => ({
-            ...doc,
-            pdfUrl: file.name,
-            imageUrl: null, // Explicitly set to null on failure
-            cutouts: [],
-            extractedTables: [],
-          }));
-        } else {
-           updateSelectedDoc(doc => ({
-            ...doc,
-            pdfUrl: file.name, 
-            imageUrl: response.imageDataUri,
-            cutouts: [],
-            extractedTables: [],
-          }));
-          toast({
-            title: t('success.title'),
-            description: t('success.pdfConverted'),
-          });
-        }
-      } catch (error) {
-        console.error('Error converting PDF:', error);
-        toast({
-          variant: 'destructive',
-          title: t('error.title'),
-          description: t('error.pdfConversionFailed'),
-        });
-      } finally {
-        setIsLoading(false);
-      }
+      const pdfDataUri = event.target?.result as string;
+      await processPdfData(pdfDataUri, file.name);
     };
     reader.readAsDataURL(file);
     e.target.value = '';
@@ -212,6 +211,7 @@ export default function Home() {
       });
       return;
     }
+    
     setIsLoading(true);
     try {
       const { pdfDataUri } = await fetchPdfFromUrl({ url: selectedDoc.pdfUrl });
@@ -220,32 +220,8 @@ export default function Home() {
         throw new Error('PDF data URI is empty after fetching.');
       }
       
-      const imageResponse = await convertPdfToImage({ pdfDataUri });
+      await processPdfData(pdfDataUri, selectedDoc.pdfUrl);
 
-      if (!imageResponse.imageDataUri) {
-          toast({
-            variant: 'destructive',
-            title: t('error.title'),
-            description: t('error.pdfConversionFailed'),
-          });
-          updateSelectedDoc(doc => ({
-            ...doc,
-            imageUrl: null, // Explicitly set to null on failure
-            cutouts: [],
-            extractedTables: [],
-          }));
-      } else {
-        updateSelectedDoc(doc => ({
-          ...doc,
-          imageUrl: imageResponse.imageDataUri,
-          cutouts: [],
-          extractedTables: [],
-        }));
-        toast({
-          title: t('success.title'),
-          description: t('success.pdfConverted'),
-        });
-      }
     } catch(error) {
        console.error('Error fetching or converting PDF from URL:', error);
        toast({
@@ -277,7 +253,9 @@ export default function Home() {
     setIsExtracting(true);
     try {
       const response = await extractTextFromCutouts({
+        // Pass either image or pdf data, flow will decide
         imageDataUri: selectedDoc.imageUrl,
+        pdfDataUri: selectedDoc.pdfDataUri!,
         cutouts: selectedDoc.cutouts,
       });
 
@@ -462,12 +440,12 @@ export default function Home() {
                         type="url"
                         placeholder={t('step1.urlPlaceholder')}
                         value={selectedDoc.pdfUrl}
-                        onChange={(e) => updateSelectedDoc(doc => ({...doc, pdfUrl: e.target.value, imageUrl: null, cutouts: [], extractedTables: []}))}
+                        onChange={(e) => updateSelectedDoc(doc => ({...doc, pdfUrl: e.target.value, pdfDataUri: null, imageUrl: null, cutouts: [], extractedTables: []}))}
                         disabled={isLoading}
                       />
                       <Button
                         onClick={handleConvertToImage}
-                        disabled={isLoading}
+                        disabled={isLoading || !selectedDoc.pdfUrl}
                         className="w-48"
                       >
                         {isLoading ? (
@@ -529,7 +507,7 @@ export default function Home() {
                   </CardFooter>
                 </Card>
               ) : (
-                 selectedDoc.pdfUrl && (
+                 selectedDoc.pdfDataUri && !isLoading && (
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-destructive">

@@ -1,4 +1,7 @@
+
 import type {NextConfig} from 'next';
+import path from 'path';
+import CopyPlugin from 'copy-webpack-plugin';
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -29,6 +32,30 @@ const nextConfig: NextConfig = {
         pathname: '/**',
       },
     ],
+  },
+   webpack: (config, { isServer }) => {
+    // pdf.js worker
+    config.plugins.push(
+      new CopyPlugin({
+        patterns: [
+          {
+            from: path.join(
+              path.dirname(require.resolve('pdfjs-dist/package.json')),
+              'build/pdf.worker.min.mjs'
+            ),
+            to: path.join(__dirname, 'public'),
+          },
+        ],
+      })
+    );
+
+    // This is needed to make pdfjs-dist work with webpack
+    config.resolve.alias['pdfjs-dist'] = path.join(
+      path.dirname(require.resolve('pdfjs-dist/package.json')),
+      'legacy/build/pdf'
+    );
+    
+    return config;
   },
 };
 
