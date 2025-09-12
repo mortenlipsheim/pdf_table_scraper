@@ -92,6 +92,10 @@ export default function Home() {
 
   const docImage = PlaceHolderImages.find((img) => img.id === 'doc-preview');
 
+  useEffect(() => {
+    document.title = t('app.title');
+  }, [t, language]);
+
   const handleConvertToImage = () => {
     if (!pdfUrl) {
       toast({
@@ -178,10 +182,10 @@ export default function Home() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => setLanguage('en')} disabled={language === 'en'}>
-                    English
+                    {t('language.english')}
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => setLanguage('de')} disabled={language === 'de'}>
-                    Deutsch
+                    {t('language.german')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

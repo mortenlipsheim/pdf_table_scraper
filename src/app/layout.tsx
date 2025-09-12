@@ -4,7 +4,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { LanguageProvider } from '@/context/language-context';
 
 export const metadata: Metadata = {
-  title: 'PDF Table Scraper',
+  title: 'PDF Table Scraper', // This is static metadata, will be overridden on client
   description: 'Easily scrape tables from PDF documents.',
 };
 
