@@ -1,7 +1,19 @@
+
 {
   "app": {
     "title": "PDF Table Scraper",
     "description": "Extract structured data from tables in your PDF files effortlessly."
+  },
+  "docManager": {
+    "title": "Document Management",
+    "description": "Add new document configurations or select an existing one to edit.",
+    "add": "Add New Document",
+    "deleteTitle": "Delete Document?",
+    "deleteDescription": "Are you sure you want to delete the configuration for '{{docName}}'? This action cannot be undone.",
+    "noSelection": {
+        "title": "No document selected.",
+        "description": "Please add a new document or select one from the list above to get started."
+    }
   },
   "step1": {
     "title": "Step 1: Provide PDF Document",
@@ -55,10 +67,15 @@
     "sat": "Saturday",
     "sun": "Sunday"
   },
+  "common": {
+      "delete": "Delete",
+      "cancel": "Cancel"
+  },
   "error": {
     "title": "Error",
     "pdfUrlRequired": "Please enter a PDF URL to continue.",
-    "noCutouts": "Please define at least one cutout before extracting text."
+    "noCutouts": "Please define at least one cutout before extracting text.",
+    "cannotDeleteLastDoc": "You cannot delete the last document."
   },
   "success": {
     "title": "Success",

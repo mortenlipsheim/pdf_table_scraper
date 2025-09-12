@@ -1,7 +1,19 @@
+
 {
   "app": {
     "title": "PDF-Tabellen-Extraktor",
     "description": "Extrahieren Sie mühelos strukturierte Daten aus Tabellen in Ihren PDF-Dateien."
+  },
+  "docManager": {
+    "title": "Dokumentenverwaltung",
+    "description": "Fügen Sie neue Dokumentenkonfigurationen hinzu oder wählen Sie eine vorhandene aus, um sie zu bearbeiten.",
+    "add": "Neues Dokument hinzufügen",
+    "deleteTitle": "Dokument löschen?",
+    "deleteDescription": "Sind Sie sicher, dass Sie die Konfiguration für '{{docName}}' löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "noSelection": {
+      "title": "Kein Dokument ausgewählt.",
+      "description": "Bitte fügen Sie ein neues Dokument hinzu oder wählen Sie eines aus der Liste oben aus."
+    }
   },
   "step1": {
     "title": "Schritt 1: PDF-Dokument bereitstellen",
@@ -55,10 +67,15 @@
     "sat": "Samstag",
     "sun": "Sonntag"
   },
+  "common": {
+    "delete": "Löschen",
+    "cancel": "Abbrechen"
+  },
   "error": {
     "title": "Fehler",
     "pdfUrlRequired": "Bitte geben Sie eine PDF-URL ein, um fortzufahren.",
-    "noCutouts": "Bitte definieren Sie mindestens einen Ausschnitt, bevor Sie Text extrahieren."
+    "noCutouts": "Bitte definieren Sie mindestens einen Ausschnitt, bevor Sie Text extrahieren.",
+    "cannotDeleteLastDoc": "Sie können das letzte Dokument nicht löschen."
   },
   "success": {
     "title": "Erfolg",
