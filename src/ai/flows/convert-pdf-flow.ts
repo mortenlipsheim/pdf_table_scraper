@@ -51,8 +51,8 @@ const convertPdfToImageFlow = ai.defineFlow(
     const pageToConvertAsImage = 1;
     const result = await convert(pageToConvertAsImage, { responseType: "base64" });
 
-    if (!result || typeof result.base64 !== 'string') {
-        throw new Error('Failed to convert PDF to image.');
+    if (!result || typeof result.base64 !== 'string' || result.base64.length === 0) {
+        throw new Error('Failed to convert PDF to image or conversion resulted in empty image.');
     }
 
     return {
