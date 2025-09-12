@@ -49,14 +49,24 @@ const convertPdfToImageFlow = ai.defineFlow(
 
     const convert = fromBuffer(pdfBuffer, options);
     const pageToConvertAsImage = 1;
-    const result = await convert(pageToConvertAsImage, { responseType: "base64" });
+    
+    try {
+      const result = await convert(pageToConvertAsImage, { responseType: "base64" });
 
-    if (!result || typeof result.base64 !== 'string' || result.base64.length === 0) {
-        throw new Error('Failed to convert PDF to image or conversion resulted in empty image.');
+      // The result might be an object { base64: '...' } or just the string.
+      const imageBase64 = result && typeof result === 'object' && result.base64 ? result.base64 : result;
+
+      if (!imageBase64 || typeof imageBase64 !== 'string' || imageBase64.length === 0) {
+          console.error("Conversion result was empty or invalid:", result);
+          throw new Error('Failed to convert PDF to image or conversion resulted in empty image.');
+      }
+
+      return {
+          imageDataUri: `data:image/png;base64,${imageBase64}`
+      };
+    } catch (error) {
+        console.error("Error during PDF to image conversion:", error);
+        throw new Error(`PDF to image conversion failed: ${error instanceof Error ? error.message : String(error)}`);
     }
-
-    return {
-        imageDataUri: `data:image/png;base64,${result.base64}`
-    };
   }
 );
