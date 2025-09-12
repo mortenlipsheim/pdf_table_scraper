@@ -105,16 +105,16 @@ export async function extractTablesFromPdfCutouts(input: ExtractTablesFromPdfCut
 
     const textContent = await page.getTextContent();
     const pageTextItems = textContent.items.map(item => {
-        if (!('transform' in item)) return null;
+        if (!('transform' in item) || !('str' in item)) return null;
         // The coordinates from getTextContent are in PDF point units.
         // We need to transform them to the scaled viewport coordinates to match the cutouts.
         const tx = pdfjsLib.Util.transform(scaledViewport.transform, item.transform);
         return {
-            text: ('str' in item) ? item.str : '',
+            text: item.str,
             x: tx[4],
             y: tx[5],
-            height: ('height' in item) ? item.height : 0,
-            width: ('width' in item) ? item.width : 0,
+            height: item.height,
+            width: item.width,
         };
     }).filter(item => item !== null && item.text.trim() !== '') as {text: string, x: number, y: number, height: number, width: number}[];
 
@@ -140,11 +140,12 @@ export async function extractTablesFromPdfCutouts(input: ExtractTablesFromPdfCut
 
         // Group items by row (based on Y coordinate) with a tolerance
         const rowMap = new Map<number, typeof cutoutItems>();
-        cutoutItems.forEach(item => {
+        cutoutItems.sort((a, b) => a.y - b.y).forEach(item => {
             let found = false;
-            // Check for existing rows within a small tolerance (e.g., 10px)
+            // A larger tolerance helps group items on the same line
+            const tolerance = item.height * 0.5; 
             for (const key of rowMap.keys()) {
-                if (Math.abs(key - item.y) < 10) { 
+                if (Math.abs(key - item.y) < tolerance) { 
                     const row = rowMap.get(key)!
                     row.push(item);
                     row.sort((a,b) => a.x - b.x); // Keep items in row sorted by x
@@ -177,8 +178,10 @@ export async function extractTablesFromPdfCutouts(input: ExtractTablesFromPdfCut
             rowItems.forEach(item => {
                 // Find the correct column by checking which header start the item's x falls after
                 let colIndex = -1;
+                // A small tolerance to the left can help with alignment issues
+                const xTolerance = 5; 
                 for(let i = columnStarts.length - 1; i >= 0; i--) {
-                    if (item.x >= columnStarts[i] - 5) { // Allow 5px tolerance to the left
+                    if (item.x >= columnStarts[i] - xTolerance) {
                         colIndex = i;
                         break;
                     }
