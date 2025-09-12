@@ -272,10 +272,11 @@ export default function Home() {
       });
     } catch (error) {
       console.error('Error extracting text:', error);
+      const errorMessage = error instanceof Error ? error.message : String(error);
       toast({
         variant: 'destructive',
         title: t('error.title'),
-        description: t('error.textExtractionFailed'),
+        description: t('error.textExtractionFailed') + `_ ${errorMessage}`
       });
     } finally {
       setIsExtracting(false);
@@ -664,7 +665,7 @@ export default function Home() {
                     </CardFooter>
                   </Card>
 
-                   {/* Informational Card about .env.local */}
+                   {/* Environment Configuration */}
                   <Card>
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2">
@@ -678,7 +679,11 @@ export default function Home() {
                      <CardContent>
                          <pre className="mt-2 w-full overflow-auto rounded-md border bg-secondary p-4 text-sm text-secondary-foreground">
                             <code>
-                                {`MQTT_HOST="your-broker-address"
+                                {`# Get your key from Google AI Studio: https://aistudio.google.com/app/apikey
+GEMINI_API_KEY="your-gemini-api-key"
+
+# MQTT Broker Details for scheduled scraping
+MQTT_HOST="your-broker-address"
 MQTT_PORT="1883"
 MQTT_USER="your-username"
 MQTT_PASSWORD="your-password"`}

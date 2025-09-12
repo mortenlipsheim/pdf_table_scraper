@@ -54,8 +54,8 @@
     "button": "Speichern und Extraktion starten"
   },
   "step5": {
-    "title": "Schritt 5: MQTT-Broker-Konfiguration",
-    "description": "Die MQTT-Broker-Details werden in der Datei .env.local konfiguriert. Erstellen Sie diese Datei im Stammverzeichnis Ihres Projekts und fügen Sie die folgenden Variablen hinzu:"
+    "title": "Umgebungskonfiguration",
+    "description": "Damit die Datenextraktion und die geplante Übermittlung funktionieren, erstellen Sie eine .env.local-Datei im Stammverzeichnis Ihres Projekts und fügen Sie die folgenden Variablen hinzu:"
   },
   "weekdays": {
     "mon": "Montag",
