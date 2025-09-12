@@ -31,12 +31,13 @@
     "deleteCutoutAria": "Ausschnitt {{index}} löschen"
   },
   "step3": {
-    "title": "Schritt 3: Überprüfen & Themen konfigurieren",
-    "description": "Wir haben den Text aus Ihren definierten Ausschnitten extrahiert. Überprüfen Sie die Ergebnisse und passen Sie das vorgeschlagene MQTT-Thema für jeden Datenpunkt an.",
-    "tableTitle": "Ausschnitt {{index}} Daten",
-    "topicLabel": "MQTT-Thema",
-    "valueLabel": "Extrahierter Text",
-    "noDataExtracted": "Aus diesem Ausschnitt wurde kein Text extrahiert."
+    "title": "Schritt 3: Extrahieren und Strukturieren von Daten",
+    "description": "Zuerst den rohen Text aus den Ausschnitten extrahieren, dann optional KI verwenden, um ihn in eine Tabelle zu strukturieren.",
+    "rawExtractedTitle": "Roher extrahierter Text (Ausschnitt {{index}})",
+    "aiPromptLabel": "KI-Strukturierungsanweisung",
+    "aiPromptPlaceholder": "z.B. Strukturiere dies als Tabelle mit den Spalten Puissance, Abonnement und Prix du kWh.",
+    "aiStructureButton": "Daten mit KI strukturieren",
+    "structuredDataTitle": "Strukturierte Daten & MQTT-Themen"
   },
   "step4": {
     "title": "Schritt 4: Extraktionszeitplan definieren",
@@ -55,7 +56,7 @@
   },
   "step5": {
     "title": "Umgebungskonfiguration",
-    "description": "Damit die geplante Datenextraktion funktioniert, erstellen Sie eine .env.local-Datei im Stammverzeichnis Ihres Projekts und fügen Sie die folgenden Variablen hinzu:"
+    "description": "Damit die geplanten und KI-gestützten Extraktionen funktionieren, erstellen Sie eine .env.local-Datei im Stammverzeichnis Ihres Projekts und fügen Sie die folgenden Variablen hinzu:"
   },
   "weekdays": {
     "mon": "Montag",
@@ -80,17 +81,16 @@
     "textExtractionFailed": "Fehler beim Extrahieren der Daten aus dem PDF. Bitte überprüfen Sie die Konsole für Details.",
     "invalidUrl": "Die angegebene URL ist ungültig oder das PDF konnte nicht abgerufen werden.",
     "imageConversionFailedTitle": "Bildkonvertierung fehlgeschlagen",
-    "imageConversionFailedDescription": "Wir konnten das PDF nicht in ein Vorschaubild konvertieren. Die Definition von Datenausschnitten ist daher deaktiviert. Bitte versuchen Sie ein anderes PDF oder eine andere URL."
+    "imageConversionFailedDescription": "Wir konnten das PDF nicht in ein Vorschaubild konvertieren. Die Definition von Datenausschnitten ist daher deaktiviert. Bitte versuchen Sie ein anderes PDF oder eine andere URL.",
+    "noTextToStructure": "Kein roher Text zum Strukturieren vorhanden. Bitte extrahieren Sie zuerst Text.",
+    "aIErrorTitle": "KI-Strukturierungsfehler"
   },
   "success": {
     "title": "Erfolg",
     "pdfConverted": "PDF wurde in ein Bild konvertiert.",
-    "textExtracted": "Daten wurden erfolgreich aus den Ausschnitten extrahiert.",
+    "textExtracted": "Rohdaten wurden erfolgreich aus den Ausschnitten extrahiert.",
     "scheduleSavedTitle": "Konfiguration gespeichert!",
     "scheduleSavedDescription": "Ihr Extraktionszeitplan und Ihre Einstellungen wurden gespeichert. Das Backend wird nun versuchen, den Extraktionsprozess automatisch auszuführen."
-  },
-  "placeholder": {
-    "extractedText": ""
   },
   "language": {
     "switcher": "Sprache ändern",

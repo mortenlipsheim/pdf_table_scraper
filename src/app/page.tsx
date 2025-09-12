@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -9,6 +10,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,6 +42,7 @@ import {
   File,
   AlertTriangle,
   Settings,
+  Sparkles,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -60,11 +70,19 @@ import {
 import { cn } from '@/lib/utils';
 import { fetchPdfFromUrl } from '@/ai/flows/fetch-pdf-flow';
 import { convertPdfToImage, extractTextFromPdfCutouts } from '@/lib/pdf-utils';
+import { structureText, StructureTextOutput } from '@/ai/flows/structure-text-flow';
 
-type ExtractedData = {
+
+type RawExtraction = {
   cutoutIndex: number;
   text: string;
-  mqttTopic: string;
+};
+
+type StructuredTable = {
+    cutoutIndex: number;
+    rows: Record<string, any>[];
+    structurePrompt: string;
+    mqttTopics: Record<string, string>[];
 };
 
 type Schedule = {
@@ -81,7 +99,8 @@ type DocumentConfig = {
   pdfDataUri: string | null;
   imageUrl: string | null;
   cutouts: Cutout[];
-  extractedData: ExtractedData[];
+  rawExtractions: RawExtraction[];
+  structuredTables: StructuredTable[];
   schedule: Schedule;
 };
 
@@ -92,7 +111,8 @@ const createNewDocument = (index: number): DocumentConfig => ({
     pdfDataUri: null,
     imageUrl: null,
     cutouts: [],
-    extractedData: [],
+    rawExtractions: [],
+    structuredTables: [],
     schedule: {
       interval: 1,
       unit: 'hours',
@@ -112,6 +132,7 @@ export default function Home() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
+  const [isStructuring, setIsStructuring] = useState<number | null>(null);
   
   useEffect(() => {
     setIsClient(true);
@@ -120,7 +141,6 @@ export default function Home() {
       setDocuments([initialDoc]);
       setSelectedDocId(initialDoc.id);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   
   useEffect(() => {
@@ -149,7 +169,8 @@ export default function Home() {
         pdfDataUri: pdfDataUri,
         imageUrl: imageDataUri,
         cutouts: [],
-        extractedData: [],
+        rawExtractions: [],
+        structuredTables: [],
       }));
       toast({
         title: t('success.title'),
@@ -169,7 +190,8 @@ export default function Home() {
         pdfDataUri: pdfDataUri,
         imageUrl: null,
         cutouts: [],
-        extractedData: [],
+        rawExtractions: [],
+        structuredTables: [],
       }));
     } finally {
       setIsLoading(false);
@@ -225,7 +247,7 @@ export default function Home() {
   const setCutouts = (cutouts: Cutout[] | ((prev: Cutout[]) => Cutout[])) => {
     updateSelectedDoc(doc => {
       const newCutouts = typeof cutouts === 'function' ? cutouts(doc.cutouts) : cutouts;
-      return {...doc, cutouts: newCutouts};
+      return {...doc, cutouts: newCutouts, rawExtractions: [], structuredTables: []};
     });
   }
 
@@ -245,15 +267,12 @@ export default function Home() {
         cutouts: selectedDoc.cutouts,
       });
 
-      const docNameSlug = selectedDoc.name.replace(/\s+/g, '-').toLowerCase();
-
-      const newData = response.extractions.map((extraction, index) => ({
+      const newRawExtractions = response.extractions.map((extraction, index) => ({
         cutoutIndex: index,
         text: extraction.text,
-        mqttTopic: `pdf-scraper/${docNameSlug}/table-${index + 1}`
       }));
 
-      updateSelectedDoc(doc => ({ ...doc, extractedData: newData }));
+      updateSelectedDoc(doc => ({ ...doc, rawExtractions: newRawExtractions, structuredTables: [] }));
       toast({
         title: t('success.title'),
         description: t('success.textExtracted'),
@@ -270,16 +289,95 @@ export default function Home() {
       setIsExtracting(false);
     }
   };
+  
+  const handleStructureText = async (cutoutIndex: number) => {
+     if (!selectedDoc) return;
+     const rawExtraction = selectedDoc.rawExtractions.find(e => e.cutoutIndex === cutoutIndex);
+     const existingTable = selectedDoc.structuredTables.find(t => t.cutoutIndex === cutoutIndex);
 
-  const handleTopicChange = (dataIndex: number, newTopic: string) => {
+     if (!rawExtraction || !rawExtraction.text) {
+         toast({ variant: 'destructive', title: t('error.title'), description: t('error.noTextToStructure') });
+         return;
+     }
+
+     const prompt = existingTable?.structurePrompt || "Structure this text into a table. Identify columns and rows.";
+
+     setIsStructuring(cutoutIndex);
+     try {
+         const result = await structureText({ rawText: rawExtraction.text, prompt });
+         
+         const docNameSlug = selectedDoc.name.replace(/\s+/g, '-').toLowerCase();
+
+         // Generate topics for each key in each row
+         const newMqttTopics = result.rows.map((row) => {
+            const topicRow: Record<string, string> = {};
+            Object.keys(row).forEach(key => {
+                const keySlug = key.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+                topicRow[key] = `pdf-scraper/${docNameSlug}/cutout-${cutoutIndex + 1}/${keySlug}`;
+            });
+            return topicRow;
+         });
+         
+         const newStructuredTable: StructuredTable = {
+             cutoutIndex,
+             rows: result.rows,
+             structurePrompt: prompt,
+             mqttTopics: newMqttTopics,
+         };
+
+         updateSelectedDoc(doc => ({
+             ...doc,
+             structuredTables: [
+                 ...doc.structuredTables.filter(t => t.cutoutIndex !== cutoutIndex),
+                 newStructuredTable
+             ]
+         }));
+
+     } catch (error) {
+         console.error('Error structuring text:', error);
+         const errorMessage = error instanceof Error ? error.message : String(error);
+         toast({
+             variant: 'destructive',
+             title: t('error.aIErrorTitle'),
+             description: errorMessage,
+         });
+     } finally {
+         setIsStructuring(null);
+     }
+  };
+  
+  const handlePromptChange = (cutoutIndex: number, newPrompt: string) => {
+      updateSelectedDoc(doc => {
+          const existingTable = doc.structuredTables.find(t => t.cutoutIndex === cutoutIndex);
+          if (existingTable) {
+              const updatedTables = doc.structuredTables.map(t => 
+                  t.cutoutIndex === cutoutIndex ? { ...t, structurePrompt: newPrompt } : t
+              );
+              return { ...doc, structuredTables: updatedTables };
+          } else {
+              // If table doesn't exist, create a placeholder
+              const newTable: StructuredTable = {
+                  cutoutIndex: cutoutIndex,
+                  rows: [],
+                  structurePrompt: newPrompt,
+                  mqttTopics: [],
+              };
+              return { ...doc, structuredTables: [...doc.structuredTables, newTable] };
+          }
+      });
+  };
+
+  const handleTopicChange = (cutoutIndex: number, rowIndex: number, key: string, newTopic: string) => {
      updateSelectedDoc(doc => {
-        const updatedData = doc.extractedData.map((data, index) => {
-            if (index === dataIndex) {
-                return { ...data, mqttTopic: newTopic };
+        const updatedTables = doc.structuredTables.map(table => {
+            if (table.cutoutIndex === cutoutIndex) {
+                const updatedTopics = [...table.mqttTopics];
+                updatedTopics[rowIndex][key] = newTopic;
+                return { ...table, mqttTopics: updatedTopics };
             }
-            return data;
+            return table;
         });
-        return { ...doc, extractedData: updatedData };
+        return { ...doc, structuredTables: updatedTables };
      });
   };
 
@@ -434,7 +532,7 @@ export default function Home() {
                         type="url"
                         placeholder={t('step1.urlPlaceholder')}
                         value={selectedDoc.pdfUrl}
-                        onChange={(e) => updateSelectedDoc(doc => ({...doc, pdfUrl: e.target.value, pdfDataUri: null, imageUrl: null, cutouts: [], extractedData: []}))}
+                        onChange={(e) => updateSelectedDoc(doc => ({...doc, pdfUrl: e.target.value, pdfDataUri: null, imageUrl: null, cutouts: [], rawExtractions: [], structuredTables: []}))}
                         disabled={isLoading}
                       />
                       <Button
@@ -516,8 +614,8 @@ export default function Home() {
                  )
               )}
 
-              {/* Step 3: Extracted Data */}
-              {selectedDoc.extractedData && selectedDoc.extractedData.length > 0 && (
+              {/* Step 3: Raw & Structured Data */}
+              {selectedDoc.rawExtractions && selectedDoc.rawExtractions.length > 0 && (
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -527,41 +625,72 @@ export default function Home() {
                     <CardDescription>{t('step3.description')}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    {selectedDoc.extractedData.map((data, dataIndex) => (
-                      <div key={dataIndex}>
-                         <h3 className="text-lg font-semibold mb-4">{t('step3.tableTitle', { index: dataIndex + 1 })}</h3>
-                        <div className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor={`mqtt-topic-${dataIndex}`}>
-                                    {t('step3.topicLabel')}
-                                </Label>
-                                <Input
-                                    id={`mqtt-topic-${dataIndex}`}
-                                    value={data.mqttTopic}
-                                    onChange={(e) => handleTopicChange(dataIndex, e.target.value)}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor={`value-${dataIndex}`}>{t('step3.valueLabel')}</Label>
-                                <Textarea
-                                    id={`value-${dataIndex}`}
-                                    value={data.text}
-                                    readOnly
-                                    className="bg-secondary border-secondary min-h-[100px]"
-                                />
-                            </div>
+                    {selectedDoc.rawExtractions.map((extraction, index) => {
+                      const structuredTable = selectedDoc.structuredTables?.find(t => t.cutoutIndex === index);
+                      const tableHeaders = structuredTable && structuredTable.rows.length > 0 ? Object.keys(structuredTable.rows[0]) : [];
+
+                      return (
+                      <div key={index}>
+                         <h3 className="text-lg font-semibold mb-2">{t('step3.rawExtractedTitle', { index: index + 1 })}</h3>
+                         <Textarea
+                            value={extraction.text}
+                            readOnly
+                            className="bg-secondary border-secondary min-h-[100px] mb-4"
+                         />
+                         
+                        <div className="space-y-2 mb-4">
+                            <Label htmlFor={`structure-prompt-${index}`}>{t('step3.aiPromptLabel')}</Label>
+                            <Textarea
+                                id={`structure-prompt-${index}`}
+                                placeholder={t('step3.aiPromptPlaceholder')}
+                                value={structuredTable?.structurePrompt || ''}
+                                onChange={e => handlePromptChange(index, e.target.value)}
+                            />
                         </div>
-                        {(!data.text) && (
-                            <p className="text-muted-foreground">{t('step3.noDataExtracted')}</p>
+
+                         <Button onClick={() => handleStructureText(index)} disabled={isStructuring === index}>
+                            {isStructuring === index ? <Loader2 className="animate-spin" /> : <Sparkles className="mr-2" />}
+                            {t('step3.aiStructureButton')}
+                         </Button>
+
+                        {structuredTable && structuredTable.rows.length > 0 && (
+                             <div className="mt-6">
+                                <h3 className="text-lg font-semibold mb-4">{t('step3.structuredDataTitle')}</h3>
+                                <div className="rounded-md border">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            {tableHeaders.map(header => <TableHead key={header}>{header}</TableHead>)}
+                                            {tableHeaders.map(header => <TableHead key={`${header}-topic`}>{header} MQTT Topic</TableHead>)}
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {structuredTable.rows.map((row, rowIndex) => (
+                                            <TableRow key={rowIndex}>
+                                                {tableHeaders.map(header => <TableCell key={header}>{String(row[header])}</TableCell>)}
+                                                {tableHeaders.map(header => (
+                                                    <TableCell key={`${header}-topic`}>
+                                                        <Input 
+                                                            value={structuredTable.mqttTopics?.[rowIndex]?.[header] || ''}
+                                                            onChange={e => handleTopicChange(index, rowIndex, header, e.target.value)}
+                                                        />
+                                                    </TableCell>
+                                                ))}
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                                </div>
+                             </div>
                         )}
-                        {dataIndex < selectedDoc.extractedData.length - 1 && <Separator className="mt-6" />}
+                        {index < selectedDoc.rawExtractions.length - 1 && <Separator className="mt-6" />}
                       </div>
-                    ))}
+                    )})}
                   </CardContent>
                 </Card>
               )}
               
-              {selectedDoc.extractedData && selectedDoc.extractedData.length > 0 && (
+              {selectedDoc.structuredTables && selectedDoc.structuredTables.length > 0 && (
                 <>
                   {/* Step 4: Scheduling */}
                   <Card>
@@ -654,7 +783,10 @@ export default function Home() {
                      <CardContent>
                          <pre className="mt-2 w-full overflow-auto rounded-md border bg-secondary p-4 text-sm text-secondary-foreground">
                             <code>
-                                {`# MQTT Broker Details for scheduled scraping
+                                {`# For AI-based data structuring
+GEMINI_API_KEY="YOUR_GEMINI_API_KEY"
+
+# MQTT Broker Details for scheduled scraping
 MQTT_HOST="your-broker-address"
 MQTT_PORT="1883"
 MQTT_USER="your-username"
