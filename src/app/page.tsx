@@ -46,6 +46,7 @@ import { useTranslation } from '@/hooks/use-translation';
 import { ImageCropper, type Cutout } from '@/components/image-cropper';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
+import { Textarea } from '@/components/ui/textarea';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -58,19 +59,13 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
-import { extractTextFromCutouts } from '@/ai/flows/extract-text-flow';
 import { fetchPdfFromUrl } from '@/ai/flows/fetch-pdf-flow';
-import { convertPdfToImage } from '@/lib/pdf-utils';
+import { convertPdfToImage, extractTextFromPdfCutouts } from '@/lib/pdf-utils';
 
-type ExtractedPair = {
-  key: string;
-  value: string;
-  mqttTopic: string;
-};
-
-type ExtractedTable = {
+type ExtractedData = {
   cutoutIndex: number;
-  pairs: ExtractedPair[];
+  text: string;
+  mqttTopic: string;
 };
 
 type Schedule = {
@@ -87,7 +82,7 @@ type DocumentConfig = {
   pdfDataUri: string | null;
   imageUrl: string | null;
   cutouts: Cutout[];
-  extractedTables: ExtractedTable[];
+  extractedData: ExtractedData[];
   schedule: Schedule;
 };
 
@@ -98,7 +93,7 @@ const createNewDocument = (index: number): DocumentConfig => ({
     pdfDataUri: null,
     imageUrl: null,
     cutouts: [],
-    extractedTables: [],
+    extractedData: [],
     schedule: {
       interval: 1,
       unit: 'hours',
@@ -120,7 +115,6 @@ export default function Home() {
   const [isExtracting, setIsExtracting] = useState(false);
   
   useEffect(() => {
-    // This effect runs only on the client, after the initial server render
     setIsClient(true);
     if (localStorage.getItem('documents') === null) {
       const initialDoc = createNewDocument(1);
@@ -156,7 +150,7 @@ export default function Home() {
         pdfDataUri: pdfDataUri,
         imageUrl: imageDataUri,
         cutouts: [],
-        extractedTables: [],
+        extractedData: [],
       }));
       toast({
         title: t('success.title'),
@@ -176,7 +170,7 @@ export default function Home() {
         pdfDataUri: pdfDataUri,
         imageUrl: null,
         cutouts: [],
-        extractedTables: [],
+        extractedData: [],
       }));
     } finally {
       setIsLoading(false);
@@ -237,7 +231,7 @@ export default function Home() {
   }
 
   const handleExtractText = async () => {
-    if (!selectedDoc || !selectedDoc.imageUrl || selectedDoc.cutouts.length === 0) {
+    if (!selectedDoc || !selectedDoc.pdfDataUri || selectedDoc.cutouts.length === 0) {
       toast({
         variant: 'destructive',
         title: t('error.title'),
@@ -247,25 +241,20 @@ export default function Home() {
     }
     setIsExtracting(true);
     try {
-      const response = await extractTextFromCutouts({
-        imageDataUri: selectedDoc.imageUrl,
+      const response = await extractTextFromPdfCutouts({
+        pdfDataUri: selectedDoc.pdfDataUri,
         cutouts: selectedDoc.cutouts,
       });
 
       const docNameSlug = selectedDoc.name.replace(/\s+/g, '-').toLowerCase();
 
-      const newTables = response.extractions.map((extraction, index) => ({
+      const newData = response.extractions.map((extraction, index) => ({
         cutoutIndex: index,
-        pairs: (extraction.pairs || []).map(pair => {
-            const keySlug = pair.key.replace(/\s+/g, '-').toLowerCase();
-            return {
-                ...pair,
-                mqttTopic: `pdf-scraper/${docNameSlug}/table-${index + 1}/${keySlug}`
-            };
-        }),
+        text: extraction.text,
+        mqttTopic: `pdf-scraper/${docNameSlug}/table-${index + 1}`
       }));
 
-      updateSelectedDoc(doc => ({ ...doc, extractedTables: newTables }));
+      updateSelectedDoc(doc => ({ ...doc, extractedData: newData }));
       toast({
         title: t('success.title'),
         description: t('success.textExtracted'),
@@ -283,21 +272,15 @@ export default function Home() {
     }
   };
 
-  const handleTopicChange = (tableIndex: number, pairIndex: number, newTopic: string) => {
+  const handleTopicChange = (dataIndex: number, newTopic: string) => {
      updateSelectedDoc(doc => {
-        const updatedTables = doc.extractedTables.map((table, tIndex) => {
-            if (tIndex === tableIndex) {
-                const updatedPairs = table.pairs.map((pair, pIndex) => {
-                    if (pIndex === pairIndex) {
-                        return { ...pair, mqttTopic: newTopic };
-                    }
-                    return pair;
-                });
-                return { ...table, pairs: updatedPairs };
+        const updatedData = doc.extractedData.map((data, index) => {
+            if (index === dataIndex) {
+                return { ...data, mqttTopic: newTopic };
             }
-            return table;
+            return data;
         });
-        return { ...doc, extractedTables: updatedTables };
+        return { ...doc, extractedData: updatedData };
      });
   };
 
@@ -312,9 +295,7 @@ export default function Home() {
   
   const handleSaveAndSchedule = () => {
     // In a real app, this would send the config to a backend service.
-    // The backend would use the .env.local variables for the MQTT broker.
     console.log("Saving configuration for document:", selectedDoc);
-    console.log("This would trigger a backend process to start the scheduled scraping.");
     toast({
         title: t('success.scheduleSavedTitle'),
         description: t('success.scheduleSavedDescription'),
@@ -345,7 +326,6 @@ export default function Home() {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   if (!isClient) {
-    // Render nothing or a loading spinner on the server or during the initial client render
     return null;
   }
 
@@ -455,7 +435,7 @@ export default function Home() {
                         type="url"
                         placeholder={t('step1.urlPlaceholder')}
                         value={selectedDoc.pdfUrl}
-                        onChange={(e) => updateSelectedDoc(doc => ({...doc, pdfUrl: e.target.value, pdfDataUri: null, imageUrl: null, cutouts: [], extractedTables: []}))}
+                        onChange={(e) => updateSelectedDoc(doc => ({...doc, pdfUrl: e.target.value, pdfDataUri: null, imageUrl: null, cutouts: [], extractedData: []}))}
                         disabled={isLoading}
                       />
                       <Button
@@ -538,7 +518,7 @@ export default function Home() {
               )}
 
               {/* Step 3: Extracted Data */}
-              {selectedDoc.extractedTables.length > 0 && (
+              {selectedDoc.extractedData.length > 0 && (
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -548,45 +528,41 @@ export default function Home() {
                     <CardDescription>{t('step3.description')}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    {selectedDoc.extractedTables.map((table, tableIndex) => (
-                      <div key={tableIndex}>
-                         <h3 className="text-lg font-semibold mb-4">{t('step3.tableTitle', { index: tableIndex + 1 })}</h3>
+                    {selectedDoc.extractedData.map((data, dataIndex) => (
+                      <div key={dataIndex}>
+                         <h3 className="text-lg font-semibold mb-4">{t('step3.tableTitle', { index: dataIndex + 1 })}</h3>
                         <div className="space-y-4">
-                            {table.pairs && table.pairs.map((pair, pairIndex) => (
-                                <div key={pairIndex} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
-                                    <div className="space-y-2 md:col-span-2">
-                                        <Label htmlFor={`mqtt-topic-${tableIndex}-${pairIndex}`}>
-                                            {t('step3.topicLabel', { key: pair.key })}
-                                        </Label>
-                                        <Input
-                                            id={`mqtt-topic-${tableIndex}-${pairIndex}`}
-                                            value={pair.mqttTopic}
-                                            onChange={(e) => handleTopicChange(tableIndex, pairIndex, e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor={`value-${tableIndex}-${pairIndex}`}>{t('step3.valueLabel')}</Label>
-                                        <Input
-                                            id={`value-${tableIndex}-${pairIndex}`}
-                                            value={pair.value}
-                                            readOnly
-                                            className="bg-secondary border-secondary"
-                                        />
-                                    </div>
-                                </div>
-                            ))}
+                            <div className="space-y-2">
+                                <Label htmlFor={`mqtt-topic-${dataIndex}`}>
+                                    {t('step3.topicLabel')}
+                                </Label>
+                                <Input
+                                    id={`mqtt-topic-${dataIndex}`}
+                                    value={data.mqttTopic}
+                                    onChange={(e) => handleTopicChange(dataIndex, e.target.value)}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor={`value-${dataIndex}`}>{t('step3.valueLabel')}</Label>
+                                <Textarea
+                                    id={`value-${dataIndex}`}
+                                    value={data.text}
+                                    readOnly
+                                    className="bg-secondary border-secondary min-h-[100px]"
+                                />
+                            </div>
                         </div>
-                        {(!table.pairs || table.pairs.length === 0) && (
+                        {(!data.text) && (
                             <p className="text-muted-foreground">{t('step3.noDataExtracted')}</p>
                         )}
-                        {tableIndex < selectedDoc.extractedTables.length - 1 && <Separator className="mt-6" />}
+                        {dataIndex < selectedDoc.extractedData.length - 1 && <Separator className="mt-6" />}
                       </div>
                     ))}
                   </CardContent>
                 </Card>
               )}
               
-              {selectedDoc.extractedTables.length > 0 && (
+              {selectedDoc.extractedData.length > 0 && (
                 <>
                   {/* Step 4: Scheduling */}
                   <Card>
@@ -679,10 +655,7 @@ export default function Home() {
                      <CardContent>
                          <pre className="mt-2 w-full overflow-auto rounded-md border bg-secondary p-4 text-sm text-secondary-foreground">
                             <code>
-                                {`# Get your key from Google AI Studio: https://aistudio.google.com/app/apikey
-GEMINI_API_KEY="your-gemini-api-key"
-
-# MQTT Broker Details for scheduled scraping
+                                {`# MQTT Broker Details for scheduled scraping
 MQTT_HOST="your-broker-address"
 MQTT_PORT="1883"
 MQTT_USER="your-username"

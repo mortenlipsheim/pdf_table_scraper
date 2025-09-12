@@ -25,18 +25,18 @@
   "step2": {
     "title": "Schritt 2: Datenausschnitte definieren",
     "description": "Klicken und ziehen Sie auf dem Bild unten, um rechteckige Ausschnitte für jeden Bereich zu erstellen, aus dem Sie Daten extrahieren möchten. Sie können mehrere Ausschnitte definieren.",
-    "button": "Schlüssel-Wert-Daten extrahieren",
+    "button": "Text extrahieren",
     "imageAlt": "Vorschau des PDF-Dokuments",
     "cutoutsDefined": "{{count}} Ausschnitt(e) definiert.",
     "deleteCutoutAria": "Ausschnitt {{index}} löschen"
   },
   "step3": {
     "title": "Schritt 3: Überprüfen & Themen konfigurieren",
-    "description": "Wir haben Schlüssel-Wert-Paare aus Ihren definierten Ausschnitten extrahiert. Überprüfen Sie die Ergebnisse und passen Sie die vorgeschlagenen MQTT-Themen für jeden Datenpunkt an.",
+    "description": "Wir haben den Text aus Ihren definierten Ausschnitten extrahiert. Überprüfen Sie die Ergebnisse und passen Sie das vorgeschlagene MQTT-Thema für jeden Datenpunkt an.",
     "tableTitle": "Ausschnitt {{index}} Daten",
-    "topicLabel": "MQTT-Thema für '{{key}}'",
-    "valueLabel": "Extrahierter Wert",
-    "noDataExtracted": "Aus diesem Ausschnitt wurden keine Schlüssel-Wert-Paare extrahiert."
+    "topicLabel": "MQTT-Thema",
+    "valueLabel": "Extrahierter Text",
+    "noDataExtracted": "Aus diesem Ausschnitt wurde kein Text extrahiert."
   },
   "step4": {
     "title": "Schritt 4: Extraktionszeitplan definieren",
@@ -55,7 +55,7 @@
   },
   "step5": {
     "title": "Umgebungskonfiguration",
-    "description": "Damit die Datenextraktion und die geplante Übermittlung funktionieren, erstellen Sie eine .env.local-Datei im Stammverzeichnis Ihres Projekts und fügen Sie die folgenden Variablen hinzu:"
+    "description": "Damit die geplante Datenextraktion funktioniert, erstellen Sie eine .env.local-Datei im Stammverzeichnis Ihres Projekts und fügen Sie die folgenden Variablen hinzu:"
   },
   "weekdays": {
     "mon": "Montag",
@@ -77,7 +77,7 @@
     "noCutouts": "Bitte definieren Sie mindestens einen Ausschnitt, bevor Sie Daten extrahieren.",
     "cannotDeleteLastDoc": "Sie können das letzte Dokument nicht löschen.",
     "pdfConversionFailed": "Das PDF konnte nicht in ein Bild konvertiert werden. Die visuelle Auswahl ist deaktiviert.",
-    "textExtractionFailed": "Fehler beim Extrahieren der Daten aus dem Bild. Bitte überprüfen Sie die Konsole für Details.",
+    "textExtractionFailed": "Fehler beim Extrahieren der Daten aus dem PDF. Bitte überprüfen Sie die Konsole für Details.",
     "invalidUrl": "Die angegebene URL ist ungültig oder das PDF konnte nicht abgerufen werden.",
     "imageConversionFailedTitle": "Bildkonvertierung fehlgeschlagen",
     "imageConversionFailedDescription": "Wir konnten das PDF nicht in ein Vorschaubild konvertieren. Die Definition von Datenausschnitten ist daher deaktiviert. Bitte versuchen Sie ein anderes PDF oder eine andere URL."
