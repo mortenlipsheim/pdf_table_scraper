@@ -2,10 +2,12 @@
 
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
 import en from '@/locales/en.json';
+import de from '@/locales/de.json';
 
 // In a real app, you might load these dynamically
 const translations: { [key: string]: any } = {
   en,
+  de,
 };
 
 interface LanguageContextType {

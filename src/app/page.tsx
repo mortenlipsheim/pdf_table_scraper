@@ -29,7 +29,14 @@ import {
   Save,
   Trash2,
   Loader2,
+  Languages,
 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { useTranslation } from '@/hooks/use-translation';
 import { ImageCropper, type Cutout } from '@/components/image-cropper';
@@ -57,7 +64,7 @@ type MqttConfig = {
 };
 
 export default function Home() {
-  const { t } = useTranslation();
+  const { t, setLanguage, language } = useTranslation();
   const { toast } = useToast();
 
   const [pdfUrl, setPdfUrl] = useLocalStorage('pdfUrl', '');
@@ -158,9 +165,28 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="py-10">
         <div className="container mx-auto max-w-4xl px-4">
-          <h1 className="text-4xl font-bold tracking-tight text-center font-headline">
-            {t('app.title')}
-          </h1>
+          <div className="flex justify-center items-center relative">
+            <h1 className="text-4xl font-bold tracking-tight text-center font-headline">
+              {t('app.title')}
+            </h1>
+            <div className="absolute right-0">
+               <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="icon" aria-label={t('language.switcher')}>
+                    <Languages className="h-5 w-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setLanguage('en')} disabled={language === 'en'}>
+                    English
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setLanguage('de')} disabled={language === 'de'}>
+                    Deutsch
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
           <p className="mt-2 text-lg text-muted-foreground text-center">
             {t('app.description')}
           </p>

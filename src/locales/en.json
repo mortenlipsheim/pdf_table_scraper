@@ -1,3 +1,4 @@
+
 {
   "app": {
     "title": "PDF Table Scraper",
@@ -69,5 +70,8 @@
   },
   "placeholder": {
     "extractedText": "Row 1, Column 1 | Row 1, Column 2\nRow 2, Column 1 | Row 2, Column 2\n...\nThis is placeholder text for table {{index}}."
+  },
+  "language": {
+    "switcher": "Change language"
   }
 }

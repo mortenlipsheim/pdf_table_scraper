@@ -1,0 +1,77 @@
+
+{
+  "app": {
+    "title": "PDF-Tabellen-Extraktor",
+    "description": "Extrahieren Sie mühelos strukturierte Daten aus Tabellen in Ihren PDF-Dateien."
+  },
+  "step1": {
+    "title": "Schritt 1: PDF-Dokument bereitstellen",
+    "description": "Geben Sie die URL des PDF-Dokuments ein, das Sie verarbeiten möchten. Wir konvertieren es für Sie in ein Bild.",
+    "placeholder": "https://example.com/document.pdf",
+    "button": "In Bild umwandeln"
+  },
+  "step2": {
+    "title": "Schritt 2: Tabellenausschnitte definieren",
+    "description": "Klicken und ziehen Sie auf dem Bild unten, um rechteckige Ausschnitte für jede Tabelle zu erstellen, die Sie extrahieren möchten. Sie können mehrere Ausschnitte definieren.",
+    "button": "Text aus Tabellen extrahieren",
+    "imageAlt": "Vorschau des PDF-Dokuments",
+    "cutoutsDefined": "{{count}} Ausschnitt(e) definiert.",
+    "deleteCutoutAria": "Ausschnitt {{index}} löschen"
+  },
+  "step3": {
+    "title": "Schritt 3: Überprüfen & Themen konfigurieren",
+    "description": "Wir haben den Text aus Ihren definierten Ausschnitten extrahiert. Überprüfen Sie die Ergebnisse und passen Sie die vorgeschlagenen MQTT-Themen für jede Tabelle an.",
+    "topicLabel": "Tabelle {{index}} MQTT-Thema",
+    "textLabel": "Extrahierter Text"
+  },
+  "step4": {
+    "title": "Schritt 4: Extraktionszeitplan definieren",
+    "description": "Richten Sie einen automatisierten Zeitplan zum Extrahieren der Daten ein. Der Prozess wird basierend auf Ihrer Konfiguration automatisch ausgeführt.",
+    "intervalLabel": "Alle",
+    "unitPlaceholder": "Einheit auswählen",
+    "units": {
+      "minutes": "Minuten",
+      "hours": "Stunden",
+      "days": "Tage"
+    },
+    "weekdaysLabel": "An diesen Wochentagen",
+    "monthDaysLabel": "An diesen Tagen des Monats (z. B. 1, 15)",
+    "monthDaysPlaceholder": "z.B. 1, 15, 30"
+  },
+  "step5": {
+    "title": "Schritt 5: MQTT-Broker-Konfiguration",
+    "description": "Geben Sie Ihre MQTT-Broker-Details ein. Diese Informationen werden lokal in Ihrem Browser gespeichert. Verwenden Sie für die Produktion Umgebungsvariablen.",
+    "hostLabel": "Host",
+    "portLabel": "Port",
+    "userLabel": "Benutzername (optional)",
+    "passwordLabel": "Passwort (optional)",
+    "button": "Speichern und Extraktion starten"
+  },
+  "weekdays": {
+    "mon": "Montag",
+    "tue": "Dienstag",
+    "wed": "Mittwoch",
+    "thu": "Donnerstag",
+    "fri": "Freitag",
+    "sat": "Samstag",
+    "sun": "Sonntag"
+  },
+  "error": {
+    "title": "Fehler",
+    "pdfUrlRequired": "Bitte geben Sie eine PDF-URL ein, um fortzufahren.",
+    "noCutouts": "Bitte definieren Sie mindestens einen Ausschnitt, bevor Sie Text extrahieren."
+  },
+  "success": {
+    "title": "Erfolg",
+    "pdfConverted": "PDF wurde in ein Bild konvertiert.",
+    "textExtracted": "Text wurde erfolgreich aus den Tabellen extrahiert.",
+    "scheduleSavedTitle": "Konfiguration gespeichert!",
+    "scheduleSavedDescription": "Ihr Extraktionszeitplan und Ihre Einstellungen wurden gespeichert. Der Prozess wird nun automatisch ausgeführt."
+  },
+  "placeholder": {
+    "extractedText": "Zeile 1, Spalte 1 | Zeile 1, Spalte 2\nZeile 2, Spalte 1 | Zeile 2, Spalte 2\n...\nDies ist Platzhaltertext für Tabelle {{index}}."
+  },
+  "language": {
+    "switcher": "Sprache ändern"
+  }
+}
