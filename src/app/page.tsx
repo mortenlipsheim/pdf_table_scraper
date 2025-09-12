@@ -59,6 +59,7 @@ import {
 import { cn } from '@/lib/utils';
 import { convertPdfToImage } from '@/ai/flows/convert-pdf-flow';
 import { extractTextFromCutouts } from '@/ai/flows/extract-text-flow';
+import { fetchPdfFromUrl } from '@/ai/flows/fetch-pdf-flow';
 
 type ExtractedTable = {
   cutoutIndex: number;
@@ -190,41 +191,24 @@ export default function Home() {
     }
     setIsLoading(true);
     try {
-      // Basic URL validation
-      const url = new URL(selectedDoc.pdfUrl);
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch PDF: ${response.statusText}`);
+      // Fetch the PDF using a server-side flow to avoid CORS issues
+      const { pdfDataUri } = await fetchPdfFromUrl({ url: selectedDoc.pdfUrl });
+      
+      if (!pdfDataUri) {
+        throw new Error('PDF data URI is empty after fetching.');
       }
-      const blob = await response.blob();
-      const reader = new FileReader();
-      reader.onload = async (event) => {
-        try {
-          const pdfDataUri = event.target?.result as string;
-          const imageResponse = await convertPdfToImage({ pdfDataUri });
-          updateSelectedDoc(doc => ({
-            ...doc,
-            imageUrl: imageResponse.imageDataUri,
-            cutouts: [],
-            extractedTables: [],
-          }));
-          toast({
-            title: t('success.title'),
-            description: t('success.pdfConverted'),
-          });
-        } catch (error) {
-           console.error('Error converting PDF from URL:', error);
-           toast({
-            variant: 'destructive',
-            title: t('error.title'),
-            description: t('error.pdfConversionFailed'),
-          });
-        } finally {
-          setIsLoading(false);
-        }
-      }
-      reader.readAsDataURL(blob);
-
+      
+      const imageResponse = await convertPdfToImage({ pdfDataUri });
+      updateSelectedDoc(doc => ({
+        ...doc,
+        imageUrl: imageResponse.imageDataUri,
+        cutouts: [],
+        extractedTables: [],
+      }));
+      toast({
+        title: t('success.title'),
+        description: t('success.pdfConverted'),
+      });
     } catch(error) {
        console.error('Error fetching or converting PDF from URL:', error);
        toast({
@@ -232,6 +216,7 @@ export default function Home() {
         title: t('error.title'),
         description: t('error.invalidUrl'),
       });
+    } finally {
       setIsLoading(false);
     }
   };
@@ -668,5 +653,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
