@@ -136,7 +136,7 @@ export async function extractTablesFromPdfCutouts(input: ExtractTablesFromPdfCut
           return { headers: [], rows: [] };
         }
 
-        // Group items by row (based on Y coordinate)
+        // Group items by row (based on Y coordinate) with a tolerance
         const rowMap = new Map<number, typeof cutoutItems>();
         cutoutItems.forEach(item => {
             const y = Math.round(item.y);
@@ -144,7 +144,9 @@ export async function extractTablesFromPdfCutouts(input: ExtractTablesFromPdfCut
             // Check for existing rows within a small tolerance
             for (const key of rowMap.keys()) {
                 if (Math.abs(key - y) < 5) { // 5px tolerance for row alignment
-                    rowMap.get(key)!.push(item);
+                    const row = rowMap.get(key)!
+                    row.push(item);
+                    row.sort((a,b) => a.x - b.x); // Keep items in row sorted by x
                     found = true;
                     break;
                 }
@@ -162,13 +164,16 @@ export async function extractTablesFromPdfCutouts(input: ExtractTablesFromPdfCut
         }
 
         // First sorted row is the header
-        const headerRow = sortedRows[0].sort((a, b) => a.x - b.x);
+        const headerRow = sortedRows[0];
         const headers = headerRow.map(item => item.text);
 
         // Define column boundaries based on header text midpoints
         const columnBoundaries = headerRow.map((item, i) => {
             const nextItem = headerRow[i + 1];
-            return nextItem ? (item.x + item.width / 2 + nextItem.x + nextItem.width / 2) / 2 : Infinity;
+            if (nextItem) {
+                 return item.x + (nextItem.x - (item.x + item.width));
+            }
+            return Infinity;
         });
         
         // Process data rows
