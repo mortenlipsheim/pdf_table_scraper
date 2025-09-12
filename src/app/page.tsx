@@ -517,7 +517,7 @@ export default function Home() {
               )}
 
               {/* Step 3: Extracted Data */}
-              {selectedDoc.extractedData.length > 0 && (
+              {selectedDoc.extractedData && selectedDoc.extractedData.length > 0 && (
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -561,7 +561,7 @@ export default function Home() {
                 </Card>
               )}
               
-              {selectedDoc.extractedData.length > 0 && (
+              {selectedDoc.extractedData && selectedDoc.extractedData.length > 0 && (
                 <>
                   {/* Step 4: Scheduling */}
                   <Card>
