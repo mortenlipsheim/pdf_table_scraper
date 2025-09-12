@@ -69,12 +69,28 @@ Extract the text content from the provided image.
 Return only the extracted text. Do not add any formatting or explanations.`;
 
     const extractions = await Promise.all(cutouts.map(async (cutout) => {
+        const left = Math.round((cutout.x / 100) * imageWidth);
+        const top = Math.round((cutout.y / 100) * imageHeight);
+        const width = Math.round((cutout.width / 100) * imageWidth);
+        const height = Math.round((cutout.height / 100) * imageHeight);
+
+        // Clamp values to prevent "bad extract area" error
+        const clampedLeft = Math.max(0, left);
+        const clampedTop = Math.max(0, top);
+        const clampedWidth = Math.min(width, imageWidth - clampedLeft);
+        const clampedHeight = Math.min(height, imageHeight - clampedTop);
+        
+        if (clampedWidth <= 0 || clampedHeight <= 0) {
+            console.warn("Skipping a cutout with zero or negative dimensions:", { left, top, width, height });
+            return { text: "[Invalid cutout dimensions]" };
+        }
+
         const croppedImageBuffer = await image
           .extract({
-            left: Math.round((cutout.x / 100) * imageWidth),
-            top: Math.round((cutout.y / 100) * imageHeight),
-            width: Math.round((cutout.width / 100) * imageWidth),
-            height: Math.round((cutout.height / 100) * imageHeight),
+            left: clampedLeft,
+            top: clampedTop,
+            width: clampedWidth,
+            height: clampedHeight,
           })
           .png()
           .toBuffer();
