@@ -23,18 +23,20 @@
     "buttonFile": "Upload PDF & Convert"
   },
   "step2": {
-    "title": "Step 2: Define Table Cutouts",
-    "description": "Click and drag on the image below to create rectangular cutouts for each table you want to scrape. You can define multiple cutouts.",
-    "button": "Extract Text from Tables",
+    "title": "Step 2: Define Data Cutouts",
+    "description": "Click and drag on the image below to create rectangular cutouts for each section you want to extract data from. You can define multiple cutouts.",
+    "button": "Extract Key-Value Data",
     "imageAlt": "Preview of the PDF document",
     "cutoutsDefined": "{{count}} cutout(s) defined.",
     "deleteCutoutAria": "Delete cutout {{index}}"
   },
   "step3": {
     "title": "Step 3: Review & Configure Topics",
-    "description": "We've extracted the text from your defined cutouts. Review the results and customize the suggested MQTT topics for each table.",
-    "topicLabel": "Table {{index}} MQTT Topic",
-    "textLabel": "Extracted Text"
+    "description": "We've extracted key-value pairs from your defined cutouts. Review the results and customize the suggested MQTT topics for each data point.",
+    "tableTitle": "Cutout {{index}} Data",
+    "topicLabel": "MQTT Topic for '{{key}}'",
+    "valueLabel": "Extracted Value",
+    "noDataExtracted": "No key-value pairs were extracted from this cutout."
   },
   "step4": {
     "title": "Step 4: Define Scraping Schedule",
@@ -48,16 +50,12 @@
     },
     "weekdaysLabel": "On these weekdays",
     "monthDaysLabel": "On these days of the month (e.g., 1, 15)",
-    "monthDaysPlaceholder": "e.g., 1, 15, 30"
+    "monthDaysPlaceholder": "e.g., 1, 15, 30",
+    "button": "Save and Start Scraping"
   },
   "step5": {
     "title": "Step 5: MQTT Broker Configuration",
-    "description": "Enter your MQTT broker details. This information is saved locally in your browser. For production, use environment variables.",
-    "hostLabel": "Host",
-    "portLabel": "Port",
-    "userLabel": "Username (optional)",
-    "passwordLabel": "Password (optional)",
-    "button": "Save and Start Scraping"
+    "description": "The MQTT broker details are configured in the .env.local file. Create this file in the root of your project and add the following variables:"
   },
   "weekdays": {
     "mon": "Monday",
@@ -76,20 +74,20 @@
   "error": {
     "title": "Error",
     "pdfUrlRequired": "Please enter a PDF URL to continue.",
-    "noCutouts": "Please define at least one cutout before extracting text.",
+    "noCutouts": "Please define at least one cutout before extracting data.",
     "cannotDeleteLastDoc": "You cannot delete the last document.",
-    "pdfConversionFailed": "Failed to convert the PDF to an image. Visual table selection is disabled.",
-    "textExtractionFailed": "Failed to extract text from the image. Please check the console for details.",
+    "pdfConversionFailed": "Failed to convert the PDF to an image. Visual selection is disabled.",
+    "textExtractionFailed": "Failed to extract data from the image. Please check the console for details.",
     "invalidUrl": "The provided URL is invalid or the PDF could not be fetched.",
     "imageConversionFailedTitle": "Image Conversion Failed",
-    "imageConversionFailedDescription": "We could not convert the PDF to a preview image. Defining table cutouts is therefore disabled. You can try to proceed with extraction without a visual preview, but the results may not be accurate."
+    "imageConversionFailedDescription": "We could not convert the PDF to a preview image. Defining data cutouts is therefore disabled. Please try a different PDF or URL."
   },
   "success": {
     "title": "Success",
     "pdfConverted": "PDF has been converted to an image.",
-    "textExtracted": "Text has been successfully extracted from the tables.",
+    "textExtracted": "Data has been successfully extracted from the cutouts.",
     "scheduleSavedTitle": "Configuration Saved!",
-    "scheduleSavedDescription": "Your scraping schedule and settings are saved. The process will now run automatically."
+    "scheduleSavedDescription": "Your scraping schedule and settings are saved. The backend will now attempt to run the scraping process automatically."
   },
   "placeholder": {
     "extractedText": ""

@@ -26,7 +26,6 @@ import {
   Scissors,
   FileText,
   Clock,
-  Settings,
   Save,
   Trash2,
   Loader2,
@@ -34,6 +33,7 @@ import {
   PlusCircle,
   File,
   AlertTriangle,
+  Settings,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -62,10 +62,15 @@ import { extractTextFromCutouts } from '@/ai/flows/extract-text-flow';
 import { fetchPdfFromUrl } from '@/ai/flows/fetch-pdf-flow';
 import { convertPdfToImage } from '@/lib/pdf-utils';
 
+type ExtractedPair = {
+  key: string;
+  value: string;
+  mqttTopic: string;
+};
+
 type ExtractedTable = {
   cutoutIndex: number;
-  text: string;
-  mqttTopic: string;
+  pairs: ExtractedPair[];
 };
 
 type Schedule = {
@@ -73,12 +78,6 @@ type Schedule = {
   unit: 'minutes' | 'hours' | 'days';
   weekdays: string[];
   monthDays: string;
-};
-
-type MqttConfig = {
-  host: string;
-  port: string;
-  user: string;
 };
 
 type DocumentConfig = {
@@ -116,11 +115,6 @@ export default function Home() {
   const [documents, setDocuments] = useLocalStorage<DocumentConfig[]>('documents', []);
   const [selectedDocId, setSelectedDocId] = useLocalStorage<string | null>('selectedDocId', null);
   const [isClient, setIsClient] = useState(false);
-
-  const [mqttConfig, setMqttConfig] = useLocalStorage<MqttConfig>(
-    'mqttConfig',
-    { host: '', port: '1883', user: '' }
-  );
 
   const [isLoading, setIsLoading] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
@@ -258,10 +252,17 @@ export default function Home() {
         cutouts: selectedDoc.cutouts,
       });
 
+      const docNameSlug = selectedDoc.name.replace(/\s+/g, '-').toLowerCase();
+
       const newTables = response.extractions.map((extraction, index) => ({
         cutoutIndex: index,
-        text: extraction.text,
-        mqttTopic: `pdf-scraper/${selectedDoc.name.replace(/\s+/g, '-')}/table-${index + 1}`,
+        pairs: extraction.pairs.map(pair => {
+            const keySlug = pair.key.replace(/\s+/g, '-').toLowerCase();
+            return {
+                ...pair,
+                mqttTopic: `pdf-scraper/${docNameSlug}/table-${index + 1}/${keySlug}`
+            };
+        }),
       }));
 
       updateSelectedDoc(doc => ({ ...doc, extractedTables: newTables }));
@@ -281,11 +282,21 @@ export default function Home() {
     }
   };
 
-  const handleTopicChange = (index: number, newTopic: string) => {
+  const handleTopicChange = (tableIndex: number, pairIndex: number, newTopic: string) => {
      updateSelectedDoc(doc => {
-        const updatedTables = [...doc.extractedTables];
-        updatedTables[index].mqttTopic = newTopic;
-        return {...doc, extractedTables: updatedTables};
+        const updatedTables = doc.extractedTables.map((table, tIndex) => {
+            if (tIndex === tableIndex) {
+                const updatedPairs = table.pairs.map((pair, pIndex) => {
+                    if (pIndex === pairIndex) {
+                        return { ...pair, mqttTopic: newTopic };
+                    }
+                    return pair;
+                });
+                return { ...table, pairs: updatedPairs };
+            }
+            return table;
+        });
+        return { ...doc, extractedTables: updatedTables };
      });
   };
 
@@ -299,6 +310,10 @@ export default function Home() {
   };
   
   const handleSaveAndSchedule = () => {
+    // In a real app, this would send the config to a backend service.
+    // The backend would use the .env.local variables for the MQTT broker.
+    console.log("Saving configuration for document:", selectedDoc);
+    console.log("This would trigger a backend process to start the scheduled scraping.");
     toast({
         title: t('success.scheduleSavedTitle'),
         description: t('success.scheduleSavedDescription'),
@@ -532,22 +547,38 @@ export default function Home() {
                     <CardDescription>{t('step3.description')}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    {selectedDoc.extractedTables.map((table, index) => (
-                      <div key={index}>
-                        <div className="space-y-2">
-                          <Label htmlFor={`mqtt-topic-${index}`}>
-                            {t('step3.topicLabel', { index: index + 1 })}
-                          </Label>
-                          <Input
-                            id={`mqtt-topic-${index}`}
-                            value={table.mqttTopic}
-                            onChange={(e) => handleTopicChange(index, e.target.value)}
-                          />
-                          <pre className="mt-2 h-32 w-full overflow-auto rounded-md border bg-secondary p-4 text-sm text-secondary-foreground">
-                            <code>{table.text}</code>
-                          </pre>
+                    {selectedDoc.extractedTables.map((table, tableIndex) => (
+                      <div key={tableIndex}>
+                         <h3 className="text-lg font-semibold mb-4">{t('step3.tableTitle', { index: tableIndex + 1 })}</h3>
+                        <div className="space-y-4">
+                            {table.pairs.map((pair, pairIndex) => (
+                                <div key={pairIndex} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                                    <div className="space-y-2 md:col-span-2">
+                                        <Label htmlFor={`mqtt-topic-${tableIndex}-${pairIndex}`}>
+                                            {t('step3.topicLabel', { key: pair.key })}
+                                        </Label>
+                                        <Input
+                                            id={`mqtt-topic-${tableIndex}-${pairIndex}`}
+                                            value={pair.mqttTopic}
+                                            onChange={(e) => handleTopicChange(tableIndex, pairIndex, e.target.value)}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor={`value-${tableIndex}-${pairIndex}`}>{t('step3.valueLabel')}</Label>
+                                        <Input
+                                            id={`value-${tableIndex}-${pairIndex}`}
+                                            value={pair.value}
+                                            readOnly
+                                            className="bg-secondary border-secondary"
+                                        />
+                                    </div>
+                                </div>
+                            ))}
                         </div>
-                        {index < selectedDoc.extractedTables.length - 1 && <Separator className="mt-6" />}
+                        {table.pairs.length === 0 && (
+                            <p className="text-muted-foreground">{t('step3.noDataExtracted')}</p>
+                        )}
+                        {tableIndex < selectedDoc.extractedTables.length - 1 && <Separator className="mt-6" />}
                       </div>
                     ))}
                   </CardContent>
@@ -625,42 +656,35 @@ export default function Home() {
                         </div>
                       </div>
                     </CardContent>
+                    <CardFooter className="flex justify-end">
+                      <Button onClick={handleSaveAndSchedule} className="w-full md:w-auto">
+                        <Save className="mr-2" />
+                        {t('step4.button')}
+                      </Button>
+                    </CardFooter>
                   </Card>
 
-                  {/* Step 5: MQTT Config */}
+                   {/* Informational Card about .env.local */}
                   <Card>
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2">
                         <Settings className="text-primary" />
                         {t('step5.title')}
                       </CardTitle>
-                      <CardDescription>{t('step5.description')}</CardDescription>
+                      <CardDescription>
+                        {t('step5.description')}
+                      </CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div className="space-y-2">
-                          <Label htmlFor="mqtt-host">{t('step5.hostLabel')}</Label>
-                          <Input id="mqtt-host" placeholder="mqtt.example.com" value={mqttConfig.host} onChange={e => setMqttConfig(c => ({...c, host: e.target.value}))}/>
-                        </div>
-                         <div className="space-y-2">
-                          <Label htmlFor="mqtt-port">{t('step5.portLabel')}</Label>
-                          <Input id="mqtt-port" type="number" placeholder="1883" value={mqttConfig.port} onChange={e => setMqttConfig(c => ({...c, port: e.target.value}))}/>
-                        </div>
-                      </div>
-                       <div className="space-y-2">
-                          <Label htmlFor="mqtt-user">{t('step5.userLabel')}</Label>                          <Input id="mqtt-user" placeholder="username" value={mqttConfig.user} onChange={e => setMqttConfig(c => ({...c, user: e.target.value}))}/>
-                        </div>
-                         <div className="space-y-2">
-                          <Label htmlFor="mqtt-password">{t('step5.passwordLabel')}</Label>
-                          <Input id="mqtt-password" type="password" placeholder="••••••••"/>
-                        </div>
-                    </CardContent>
-                    <CardFooter className="flex justify-end">
-                      <Button onClick={handleSaveAndSchedule} className="w-full md:w-auto">
-                        <Save className="mr-2" />
-                        {t('step5.button')}
-                      </Button>
-                    </CardFooter>
+                     <CardContent>
+                         <pre className="mt-2 w-full overflow-auto rounded-md border bg-secondary p-4 text-sm text-secondary-foreground">
+                            <code>
+                                {`MQTT_HOST="your-broker-address"
+MQTT_PORT="1883"
+MQTT_USER="your-username"
+MQTT_PASSWORD="your-password"`}
+                            </code>
+                        </pre>
+                     </CardContent>
                   </Card>
                 </>
               )}

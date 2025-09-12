@@ -23,18 +23,20 @@
     "buttonFile": "PDF hochladen & konvertieren"
   },
   "step2": {
-    "title": "Schritt 2: Tabellenausschnitte definieren",
-    "description": "Klicken und ziehen Sie auf dem Bild unten, um rechteckige Ausschnitte für jede Tabelle zu erstellen, die Sie extrahieren möchten. Sie können mehrere Ausschnitte definieren.",
-    "button": "Text aus Tabellen extrahieren",
+    "title": "Schritt 2: Datenausschnitte definieren",
+    "description": "Klicken und ziehen Sie auf dem Bild unten, um rechteckige Ausschnitte für jeden Bereich zu erstellen, aus dem Sie Daten extrahieren möchten. Sie können mehrere Ausschnitte definieren.",
+    "button": "Schlüssel-Wert-Daten extrahieren",
     "imageAlt": "Vorschau des PDF-Dokuments",
     "cutoutsDefined": "{{count}} Ausschnitt(e) definiert.",
     "deleteCutoutAria": "Ausschnitt {{index}} löschen"
   },
   "step3": {
     "title": "Schritt 3: Überprüfen & Themen konfigurieren",
-    "description": "Wir haben den Text aus Ihren definierten Ausschnitten extrahiert. Überprüfen Sie die Ergebnisse und passen Sie die vorgeschlagenen MQTT-Themen für jede Tabelle an.",
-    "topicLabel": "Tabelle {{index}} MQTT-Thema",
-    "textLabel": "Extrahierter Text"
+    "description": "Wir haben Schlüssel-Wert-Paare aus Ihren definierten Ausschnitten extrahiert. Überprüfen Sie die Ergebnisse und passen Sie die vorgeschlagenen MQTT-Themen für jeden Datenpunkt an.",
+    "tableTitle": "Ausschnitt {{index}} Daten",
+    "topicLabel": "MQTT-Thema für '{{key}}'",
+    "valueLabel": "Extrahierter Wert",
+    "noDataExtracted": "Aus diesem Ausschnitt wurden keine Schlüssel-Wert-Paare extrahiert."
   },
   "step4": {
     "title": "Schritt 4: Extraktionszeitplan definieren",
@@ -48,16 +50,12 @@
     },
     "weekdaysLabel": "An diesen Wochentagen",
     "monthDaysLabel": "An diesen Tagen des Monats (z. B. 1, 15)",
-    "monthDaysPlaceholder": "z.B. 1, 15, 30"
+    "monthDaysPlaceholder": "z.B. 1, 15, 30",
+    "button": "Speichern und Extraktion starten"
   },
   "step5": {
     "title": "Schritt 5: MQTT-Broker-Konfiguration",
-    "description": "Geben Sie Ihre MQTT-Broker-Details ein. Diese Informationen werden lokal in Ihrem Browser gespeichert. Verwenden Sie für die Produktion Umgebungsvariablen.",
-    "hostLabel": "Host",
-    "portLabel": "Port",
-    "userLabel": "Benutzername (optional)",
-    "passwordLabel": "Passwort (optional)",
-    "button": "Speichern und Extraktion starten"
+    "description": "Die MQTT-Broker-Details werden in der Datei .env.local konfiguriert. Erstellen Sie diese Datei im Stammverzeichnis Ihres Projekts und fügen Sie die folgenden Variablen hinzu:"
   },
   "weekdays": {
     "mon": "Montag",
@@ -76,20 +74,20 @@
   "error": {
     "title": "Fehler",
     "pdfUrlRequired": "Bitte geben Sie eine PDF-URL ein, um fortzufahren.",
-    "noCutouts": "Bitte definieren Sie mindestens einen Ausschnitt, bevor Sie Text extrahieren.",
+    "noCutouts": "Bitte definieren Sie mindestens einen Ausschnitt, bevor Sie Daten extrahieren.",
     "cannotDeleteLastDoc": "Sie können das letzte Dokument nicht löschen.",
-    "pdfConversionFailed": "Das PDF konnte nicht in ein Bild konvertiert werden. Die visuelle Auswahl von Tabellen ist deaktiviert.",
-    "textExtractionFailed": "Fehler beim Extrahieren des Textes aus dem Bild. Bitte überprüfen Sie die Konsole für Details.",
+    "pdfConversionFailed": "Das PDF konnte nicht in ein Bild konvertiert werden. Die visuelle Auswahl ist deaktiviert.",
+    "textExtractionFailed": "Fehler beim Extrahieren der Daten aus dem Bild. Bitte überprüfen Sie die Konsole für Details.",
     "invalidUrl": "Die angegebene URL ist ungültig oder das PDF konnte nicht abgerufen werden.",
     "imageConversionFailedTitle": "Bildkonvertierung fehlgeschlagen",
-    "imageConversionFailedDescription": "Das PDF konnte nicht in ein Bild zur Vorschau konvertiert werden. Die Definition von Tabellenausschnitten ist daher deaktiviert. Sie können versuchen, die Extraktion ohne visuelle Vorschau fortzusetzen, aber die Ergebnisse sind möglicherweise nicht genau."
+    "imageConversionFailedDescription": "Wir konnten das PDF nicht in ein Vorschaubild konvertieren. Die Definition von Datenausschnitten ist daher deaktiviert. Bitte versuchen Sie ein anderes PDF oder eine andere URL."
   },
   "success": {
     "title": "Erfolg",
     "pdfConverted": "PDF wurde in ein Bild konvertiert.",
-    "textExtracted": "Text wurde erfolgreich aus den Tabellen extrahiert.",
+    "textExtracted": "Daten wurden erfolgreich aus den Ausschnitten extrahiert.",
     "scheduleSavedTitle": "Konfiguration gespeichert!",
-    "scheduleSavedDescription": "Ihr Extraktionszeitplan und Ihre Einstellungen wurden gespeichert. Der Prozess wird nun automatisch ausgeführt."
+    "scheduleSavedDescription": "Ihr Extraktionszeitplan und Ihre Einstellungen wurden gespeichert. Das Backend wird nun versuchen, den Extraktionsprozess automatisch auszuführen."
   },
   "placeholder": {
     "extractedText": ""
