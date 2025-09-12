@@ -109,8 +109,9 @@ export default function Home() {
   const { t, setLanguage, language } = useTranslation();
   const { toast } = useToast();
 
-  const [documents, setDocuments] = useLocalStorage<DocumentConfig[]>('documents', [createNewDocument(1)]);
-  const [selectedDocId, setSelectedDocId] = useLocalStorage<string | null>('selectedDocId', documents[0]?.id || null);
+  const [documents, setDocuments] = useLocalStorage<DocumentConfig[]>('documents', []);
+  const [selectedDocId, setSelectedDocId] = useLocalStorage<string | null>('selectedDocId', null);
+  const [isClient, setIsClient] = useState(false);
 
   const [mqttConfig, setMqttConfig] = useLocalStorage<MqttConfig>(
     'mqttConfig',
@@ -119,6 +120,16 @@ export default function Home() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
+  
+  useEffect(() => {
+    // This effect runs only on the client, after the initial server render
+    setIsClient(true);
+    if (localStorage.getItem('documents') === null) {
+      const initialDoc = createNewDocument(1);
+      setDocuments([initialDoc]);
+      setSelectedDocId(initialDoc.id);
+    }
+  }, [setDocuments, setSelectedDocId]);
   
   useEffect(() => {
     document.title = t('app.title');
@@ -317,6 +328,11 @@ export default function Home() {
   }
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  if (!isClient) {
+    // Render nothing or a loading spinner on the server or during the initial client render
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">
