@@ -17,7 +17,7 @@
   },
   "step1": {
     "title": "Step 1: Provide PDF Document",
-    "description": "Provide a PDF by URL or upload a file. We'll convert the first page to an image for you.",
+    "description": "Provide a PDF by URL or upload a file. We'll attempt to convert the first page to an image for you.",
     "urlPlaceholder": "https://example.com/document.pdf",
     "buttonUrl": "Fetch & Convert",
     "buttonFile": "Upload PDF & Convert"
@@ -78,9 +78,11 @@
     "pdfUrlRequired": "Please enter a PDF URL to continue.",
     "noCutouts": "Please define at least one cutout before extracting text.",
     "cannotDeleteLastDoc": "You cannot delete the last document.",
-    "pdfConversionFailed": "Failed to convert the PDF to an image. Please check the console for details.",
+    "pdfConversionFailed": "Failed to convert the PDF to an image. Visual table selection is disabled.",
     "textExtractionFailed": "Failed to extract text from the image. Please check the console for details.",
-    "invalidUrl": "The provided URL is invalid or the PDF could not be fetched."
+    "invalidUrl": "The provided URL is invalid or the PDF could not be fetched.",
+    "imageConversionFailedTitle": "Image Conversion Failed",
+    "imageConversionFailedDescription": "We could not convert the PDF to a preview image. Defining table cutouts is therefore disabled. You can try to proceed with extraction without a visual preview, but the results may not be accurate."
   },
   "success": {
     "title": "Success",
@@ -98,5 +100,3 @@
     "german": "German"
   }
 }
-
-    

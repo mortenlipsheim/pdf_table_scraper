@@ -33,6 +33,7 @@ import {
   Languages,
   PlusCircle,
   File,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -57,9 +58,17 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
-import { convertPdfToImage } from '@/ai/flows/convert-pdf-flow';
+// import { convertPdfToImage } from '@/ai/flows/convert-pdf-flow';
 import { extractTextFromCutouts } from '@/ai/flows/extract-text-flow';
 import { fetchPdfFromUrl } from '@/ai/flows/fetch-pdf-flow';
+
+// Mock function to replace the removed flow
+const convertPdfToImage = async (input: { pdfDataUri: string }): Promise<{ imageDataUri: string }> => {
+    console.warn("PDF to image conversion is currently disabled.");
+    // Return an empty or placeholder string to signify failure
+    return { imageDataUri: "" };
+}
+
 
 type ExtractedTable = {
   cutoutIndex: number;
@@ -153,17 +162,33 @@ export default function Home() {
       try {
         const pdfDataUri = event.target?.result as string;
         const response = await convertPdfToImage({ pdfDataUri });
-        updateSelectedDoc(doc => ({
-          ...doc,
-          pdfUrl: file.name, // Show file name in input
-          imageUrl: response.imageDataUri,
-          cutouts: [],
-          extractedTables: [],
-        }));
-        toast({
-          title: t('success.title'),
-          description: t('success.pdfConverted'),
-        });
+        
+        if (!response.imageDataUri) {
+          toast({
+            variant: 'destructive',
+            title: t('error.title'),
+            description: t('error.pdfConversionFailed'),
+          });
+          updateSelectedDoc(doc => ({
+            ...doc,
+            pdfUrl: file.name,
+            imageUrl: null, // Explicitly set to null on failure
+            cutouts: [],
+            extractedTables: [],
+          }));
+        } else {
+           updateSelectedDoc(doc => ({
+            ...doc,
+            pdfUrl: file.name, 
+            imageUrl: response.imageDataUri,
+            cutouts: [],
+            extractedTables: [],
+          }));
+          toast({
+            title: t('success.title'),
+            description: t('success.pdfConverted'),
+          });
+        }
       } catch (error) {
         console.error('Error converting PDF:', error);
         toast({
@@ -191,7 +216,6 @@ export default function Home() {
     }
     setIsLoading(true);
     try {
-      // Fetch the PDF using a server-side flow to avoid CORS issues
       const { pdfDataUri } = await fetchPdfFromUrl({ url: selectedDoc.pdfUrl });
       
       if (!pdfDataUri) {
@@ -199,16 +223,31 @@ export default function Home() {
       }
       
       const imageResponse = await convertPdfToImage({ pdfDataUri });
-      updateSelectedDoc(doc => ({
-        ...doc,
-        imageUrl: imageResponse.imageDataUri,
-        cutouts: [],
-        extractedTables: [],
-      }));
-      toast({
-        title: t('success.title'),
-        description: t('success.pdfConverted'),
-      });
+
+      if (!imageResponse.imageDataUri) {
+          toast({
+            variant: 'destructive',
+            title: t('error.title'),
+            description: t('error.pdfConversionFailed'),
+          });
+          updateSelectedDoc(doc => ({
+            ...doc,
+            imageUrl: null, // Explicitly set to null on failure
+            cutouts: [],
+            extractedTables: [],
+          }));
+      } else {
+        updateSelectedDoc(doc => ({
+          ...doc,
+          imageUrl: imageResponse.imageDataUri,
+          cutouts: [],
+          extractedTables: [],
+        }));
+        toast({
+          title: t('success.title'),
+          description: t('success.pdfConverted'),
+        });
+      }
     } catch(error) {
        console.error('Error fetching or converting PDF from URL:', error);
        toast({
@@ -455,7 +494,7 @@ export default function Home() {
               </Card>
 
               {/* Step 2: Define Cutouts */}
-              {selectedDoc.imageUrl && (
+              {selectedDoc.imageUrl ? (
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -491,6 +530,20 @@ export default function Home() {
                     </Button>
                   </CardFooter>
                 </Card>
+              ) : (
+                 selectedDoc.pdfUrl && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-destructive">
+                                <AlertTriangle />
+                                {t('error.imageConversionFailedTitle')}
+                            </CardTitle>
+                             <CardDescription>
+                                {t('error.imageConversionFailedDescription')}
+                            </CardDescription>
+                        </CardHeader>
+                    </Card>
+                 )
               )}
 
               {/* Step 3: Extracted Data */}

@@ -46,6 +46,13 @@ const extractTextFromCutoutsFlow = ai.defineFlow(
     outputSchema: ExtractTextFromCutoutsOutputSchema,
   },
   async ({ imageDataUri, cutouts }) => {
+    if (!imageDataUri.startsWith('data:image/')) {
+        // This is not an image, likely raw text or pdf data, which we can't process with cutouts.
+        // Returning empty extractions as we cannot perform visual OCR.
+        console.error("extractTextFromCutoutsFlow received non-image data. Cannot process cutouts.");
+        return { extractions: cutouts.map(() => ({ text: "[Image processing failed]" })) };
+    }
+
     const base64Data = imageDataUri.split(',')[1];
     const imageBuffer = Buffer.from(base64Data, 'base64');
     const image = sharp(imageBuffer);

@@ -78,9 +78,11 @@
     "pdfUrlRequired": "Bitte geben Sie eine PDF-URL ein, um fortzufahren.",
     "noCutouts": "Bitte definieren Sie mindestens einen Ausschnitt, bevor Sie Text extrahieren.",
     "cannotDeleteLastDoc": "Sie können das letzte Dokument nicht löschen.",
-    "pdfConversionFailed": "Das PDF konnte nicht in ein Bild konvertiert werden. Bitte überprüfen Sie die Konsole für Details.",
+    "pdfConversionFailed": "Das PDF konnte nicht in ein Bild konvertiert werden. Die visuelle Auswahl von Tabellen ist deaktiviert.",
     "textExtractionFailed": "Fehler beim Extrahieren des Textes aus dem Bild. Bitte überprüfen Sie die Konsole für Details.",
-    "invalidUrl": "Die angegebene URL ist ungültig oder das PDF konnte nicht abgerufen werden."
+    "invalidUrl": "Die angegebene URL ist ungültig oder das PDF konnte nicht abgerufen werden.",
+    "imageConversionFailedTitle": "Bildkonvertierung fehlgeschlagen",
+    "imageConversionFailedDescription": "Das PDF konnte nicht in ein Bild zur Vorschau konvertiert werden. Die Definition von Tabellenausschnitten ist daher deaktiviert. Sie können versuchen, die Extraktion ohne visuelle Vorschau fortzusetzen, aber die Ergebnisse sind möglicherweise nicht genau."
   },
   "success": {
     "title": "Erfolg",
@@ -98,5 +100,3 @@
     "german": "Deutsch"
   }
 }
-
-    
