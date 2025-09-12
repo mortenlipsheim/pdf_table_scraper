@@ -65,15 +65,16 @@ export type Cutout = {
     height: number;
 };
 
+export type ExtractedTable = {
+    headers: string[];
+    rows: string[][];
+};
+
 type ExtractTablesFromPdfCutoutsInput = {
     pdfDataUri: string;
     cutouts: Cutout[];
 };
 
-export type ExtractedTable = {
-    headers: string[];
-    rows: string[][];
-};
 
 type ExtractTablesFromPdfCutoutsOutput = {
     tables: ExtractedTable[];
@@ -104,17 +105,18 @@ export async function extractTablesFromPdfCutouts(input: ExtractTablesFromPdfCut
 
     const textContent = await page.getTextContent();
     const pageTextItems = textContent.items.map(item => {
+        if (!('transform' in item)) return null;
         // The coordinates from getTextContent are in PDF point units.
         // We need to transform them to the scaled viewport coordinates to match the cutouts.
         const tx = pdfjsLib.Util.transform(scaledViewport.transform, item.transform);
         return {
-            text: item.str,
+            text: ('str' in item) ? item.str : '',
             x: tx[4],
             y: tx[5],
-            height: item.height,
-            width: item.width,
+            height: ('height' in item) ? item.height : 0,
+            width: ('width' in item) ? item.width : 0,
         };
-    });
+    }).filter(item => item !== null && item.text.trim() !== '') as {text: string, x: number, y: number, height: number, width: number}[];
 
 
     const tables: ExtractedTable[] = cutouts.map(cutout => {
@@ -139,11 +141,10 @@ export async function extractTablesFromPdfCutouts(input: ExtractTablesFromPdfCut
         // Group items by row (based on Y coordinate) with a tolerance
         const rowMap = new Map<number, typeof cutoutItems>();
         cutoutItems.forEach(item => {
-            const y = Math.round(item.y);
             let found = false;
-            // Check for existing rows within a small tolerance
+            // Check for existing rows within a small tolerance (e.g., 10px)
             for (const key of rowMap.keys()) {
-                if (Math.abs(key - y) < 5) { // 5px tolerance for row alignment
+                if (Math.abs(key - item.y) < 10) { 
                     const row = rowMap.get(key)!
                     row.push(item);
                     row.sort((a,b) => a.x - b.x); // Keep items in row sorted by x
@@ -152,7 +153,7 @@ export async function extractTablesFromPdfCutouts(input: ExtractTablesFromPdfCut
                 }
             }
             if (!found) {
-                rowMap.set(y, [item]);
+                rowMap.set(item.y, [item]);
             }
         });
 
@@ -164,27 +165,29 @@ export async function extractTablesFromPdfCutouts(input: ExtractTablesFromPdfCut
         }
 
         // First sorted row is the header
-        const headerRow = sortedRows[0];
-        const headers = headerRow.map(item => item.text);
-
-        // Define column boundaries based on header text midpoints
-        const columnBoundaries = headerRow.map((item, i) => {
-            const nextItem = headerRow[i + 1];
-            if (nextItem) {
-                 return item.x + (nextItem.x - (item.x + item.width));
-            }
-            return Infinity;
-        });
+        const headerRowItems = sortedRows[0];
+        const headers = headerRowItems.map(item => item.text);
+        
+        // Define column boundaries based on header starting positions
+        const columnStarts = headerRowItems.map(item => item.x);
         
         // Process data rows
         const dataRows: string[][] = sortedRows.slice(1).map(rowItems => {
             const row = new Array(headers.length).fill('');
             rowItems.forEach(item => {
-                let colIndex = columnBoundaries.findIndex(boundary => item.x < boundary);
-                if (colIndex === -1) colIndex = headers.length - 1; // Last column
-                
-                // Append text in case a cell has multiple text items
-                row[colIndex] = (row[colIndex] + ' ' + item.text).trim();
+                // Find the correct column by checking which header start the item's x falls after
+                let colIndex = -1;
+                for(let i = columnStarts.length - 1; i >= 0; i--) {
+                    if (item.x >= columnStarts[i] - 5) { // Allow 5px tolerance to the left
+                        colIndex = i;
+                        break;
+                    }
+                }
+
+                if (colIndex !== -1) {
+                    // Append text in case a cell has multiple text items
+                    row[colIndex] = (row[colIndex] + ' ' + item.text).trim();
+                }
             });
             return row;
         });
