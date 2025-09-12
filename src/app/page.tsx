@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -58,7 +57,6 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
-// import { convertPdfToImage } from '@/ai/flows/convert-pdf-flow';
 import { extractTextFromCutouts } from '@/ai/flows/extract-text-flow';
 import { fetchPdfFromUrl } from '@/ai/flows/fetch-pdf-flow';
 
@@ -673,8 +671,7 @@ export default function Home() {
                         </div>
                       </div>
                        <div className="space-y-2">
-                          <Label htmlFor="mqtt-user">{t('step5.userLabel')}</Label>
-                          <Input id="mqtt-user" placeholder="username" value={mqttConfig.user} onChange={e => setMqttConfig(c => ({...c, user: e.target.value}))}/>
+                          <Label htmlFor="mqtt-user">{t('step5.userLabel')}</Label>                          <Input id="mqtt-user" placeholder="username" value={mqttConfig.user} onChange={e => setMqttConfig(c => ({...c, user: e.target.value}))}/>
                         </div>
                          <div className="space-y-2">
                           <Label htmlFor="mqtt-password">{t('step5.passwordLabel')}</Label>
