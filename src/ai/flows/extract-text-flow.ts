@@ -21,7 +21,6 @@ const CutoutSchema = z.object({
 
 const ExtractTextFromCutoutsInputSchema = z.object({
   imageDataUri: z.string().describe("The source image as a data URI."),
-  pdfDataUri: z.string().optional().describe("The source PDF as a data URI, used as a fallback."),
   cutouts: z.array(CutoutSchema).describe("An array of cutout regions to extract text from."),
 });
 export type ExtractTextFromCutoutsInput = z.infer<typeof ExtractTextFromCutoutsInputSchema>;
@@ -48,9 +47,8 @@ const extractTextFromCutoutsFlow = ai.defineFlow(
     outputSchema: ExtractTextFromCutoutsOutputSchema,
   },
   async ({ imageDataUri, cutouts }) => {
-    // This flow now only works with images, as PDF conversion is client-side.
     if (!imageDataUri.startsWith('data:image/')) {
-        console.error("extractTextFromCutoutsFlow received non-image data. This should not happen if client-side conversion is working.");
+        console.error("extractTextFromCutoutsFlow received non-image data URI.");
         return { extractions: cutouts.map(() => ({ text: "[Image processing failed: Invalid image data]" })) };
     }
 
@@ -61,7 +59,7 @@ const extractTextFromCutoutsFlow = ai.defineFlow(
 
     const { width: imageWidth, height: imageHeight } = metadata;
     if (!imageWidth || !imageHeight) {
-      throw new Error('Could not read image dimensions.');
+      throw new Error('Could not read image dimensions from provided data URI.');
     }
 
     const ocrPrompt = `You are an Optical Character Recognition (OCR) expert. 
@@ -69,43 +67,46 @@ Extract the text content from the provided image.
 Return only the extracted text. Do not add any formatting or explanations.`;
 
     const extractions = await Promise.all(cutouts.map(async (cutout) => {
-        const left = Math.round((cutout.x / 100) * imageWidth);
-        const top = Math.round((cutout.y / 100) * imageHeight);
-        const width = Math.round((cutout.width / 100) * imageWidth);
-        const height = Math.round((cutout.height / 100) * imageHeight);
+        try {
+            // Ensure percentages are within bounds
+            const safeCutout = {
+                x: Math.max(0, Math.min(100, cutout.x)),
+                y: Math.max(0, Math.min(100, cutout.y)),
+                width: Math.max(0, Math.min(100 - cutout.x, cutout.width)),
+                height: Math.max(0, Math.min(100 - cutout.y, cutout.height)),
+            };
 
-        // Clamp values to prevent "bad extract area" error
-        const clampedLeft = Math.max(0, left);
-        const clampedTop = Math.max(0, top);
-        const clampedWidth = Math.min(width, imageWidth - clampedLeft);
-        const clampedHeight = Math.min(height, imageHeight - clampedTop);
-        
-        if (clampedWidth <= 0 || clampedHeight <= 0) {
-            console.warn("Skipping a cutout with zero or negative dimensions:", { left, top, width, height });
-            return { text: "[Invalid cutout dimensions]" };
+            const left = Math.round((safeCutout.x / 100) * imageWidth);
+            const top = Math.round((safeCutout.y / 100) * imageHeight);
+            const width = Math.round((safeCutout.width / 100) * imageWidth);
+            const height = Math.round((safeCutout.height / 100) * imageHeight);
+            
+            // Final check to ensure calculated dimensions don't exceed image boundaries
+            if (left + width > imageWidth || top + height > imageHeight || width <= 0 || height <= 0) {
+                 console.warn("Skipping a cutout with invalid dimensions after calculation:", { left, top, width, height, imageWidth, imageHeight });
+                 return { text: "[Invalid cutout dimensions]" };
+            }
+
+            const croppedImageBuffer = await image
+              .extract({ left, top, width, height })
+              .png()
+              .toBuffer();
+
+            const croppedImageDataUri = `data:image/png;base64,${croppedImageBuffer.toString('base64')}`;
+
+            const {text} = await ai.generate({
+                model: 'googleai/gemini-2.5-flash',
+                prompt: [
+                    {text: ocrPrompt},
+                    {media: {url: croppedImageDataUri}}
+                ],
+            });
+            
+            return { text: text || "[OCR returned no text]" };
+        } catch (error) {
+            console.error('Error during individual cutout processing:', error);
+            return { text: "[Extraction Error]" };
         }
-
-        const croppedImageBuffer = await image
-          .extract({
-            left: clampedLeft,
-            top: clampedTop,
-            width: clampedWidth,
-            height: clampedHeight,
-          })
-          .png()
-          .toBuffer();
-
-        const croppedImageDataUri = `data:image/png;base64,${croppedImageBuffer.toString('base64')}`;
-
-        const {text} = await ai.generate({
-            model: 'googleai/gemini-2.5-flash',
-            prompt: [
-                {text: ocrPrompt},
-                {media: {url: croppedImageDataUri}}
-            ],
-        });
-        
-        return { text };
       })
     );
 

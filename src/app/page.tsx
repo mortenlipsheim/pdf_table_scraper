@@ -254,9 +254,7 @@ export default function Home() {
     setIsExtracting(true);
     try {
       const response = await extractTextFromCutouts({
-        // Pass either image or pdf data, flow will decide
         imageDataUri: selectedDoc.imageUrl,
-        pdfDataUri: selectedDoc.pdfDataUri!,
         cutouts: selectedDoc.cutouts,
       });
 
