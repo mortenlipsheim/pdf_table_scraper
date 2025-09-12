@@ -36,7 +36,7 @@ const convertPdfToImageFlow = ai.defineFlow(
   },
   async (input) => {
     const { pdfDataUri } = input;
-    const base64Data = pdfDataUri.split(',')[1];
+    const base64Data = pdfDataUri.substring(pdfDataUri.indexOf(',') + 1);
     const pdfBuffer = Buffer.from(base64Data, 'base64');
     
     const options = {
