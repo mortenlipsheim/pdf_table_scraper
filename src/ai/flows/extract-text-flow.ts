@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview A flow for extracting text from specified regions of an image.
@@ -57,16 +56,9 @@ const extractTextFromCutoutsFlow = ai.defineFlow(
       throw new Error('Could not read image dimensions.');
     }
 
-    const ocrPrompt = ai.definePrompt({
-        name: 'ocrPrompt',
-        prompt: `You are an Optical Character Recognition (OCR) expert. 
-        Extract the text content from the provided image. The image is a cutout from a larger document.
-        Focus on extracting structured data, like from a table, if present.
-        Return only the extracted text.
-        
-        Image: {{media url=image}}`,
-        input: { schema: z.object({ image: z.string() }) },
-    });
+    const ocrPrompt = `You are an Optical Character Recognition (OCR) expert. 
+Extract the text content from the provided image.
+Return only the extracted text. Do not add any formatting or explanations.`;
 
     const extractions = await Promise.all(cutouts.map(async (cutout) => {
         const croppedImageBuffer = await image
@@ -84,10 +76,7 @@ const extractTextFromCutoutsFlow = ai.defineFlow(
         const {text} = await ai.generate({
             model: 'googleai/gemini-2.5-flash',
             prompt: [
-                {text: `You are an Optical Character Recognition (OCR) expert. 
-                Extract the text content from the provided image. The image is a cutout from a larger document.
-                Focus on extracting structured data, like from a table, if present.
-                Return only the extracted text.`},
+                {text: ocrPrompt},
                 {media: {url: croppedImageDataUri}}
             ],
         });
@@ -99,5 +88,3 @@ const extractTextFromCutoutsFlow = ai.defineFlow(
     return { extractions };
   }
 );
-
-    
