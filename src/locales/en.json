@@ -1,0 +1,73 @@
+{
+  "app": {
+    "title": "PDF Table Scraper",
+    "description": "Extract structured data from tables in your PDF files effortlessly."
+  },
+  "step1": {
+    "title": "Step 1: Provide PDF Document",
+    "description": "Enter the URL of the PDF document you want to process. We'll convert it to an image for you.",
+    "placeholder": "https://example.com/document.pdf",
+    "button": "Convert to Image"
+  },
+  "step2": {
+    "title": "Step 2: Define Table Cutouts",
+    "description": "Click and drag on the image below to create rectangular cutouts for each table you want to scrape. You can define multiple cutouts.",
+    "button": "Extract Text from Tables",
+    "imageAlt": "Preview of the PDF document",
+    "cutoutsDefined": "{{count}} cutout(s) defined.",
+    "deleteCutoutAria": "Delete cutout {{index}}"
+  },
+  "step3": {
+    "title": "Step 3: Review & Configure Topics",
+    "description": "We've extracted the text from your defined cutouts. Review the results and customize the suggested MQTT topics for each table.",
+    "topicLabel": "Table {{index}} MQTT Topic",
+    "textLabel": "Extracted Text"
+  },
+  "step4": {
+    "title": "Step 4: Define Scraping Schedule",
+    "description": "Set up an automated schedule to scrape the data. The process will run automatically based on your configuration.",
+    "intervalLabel": "Run every",
+    "unitPlaceholder": "Select unit",
+    "units": {
+      "minutes": "Minutes",
+      "hours": "Hours",
+      "days": "Days"
+    },
+    "weekdaysLabel": "On these weekdays",
+    "monthDaysLabel": "On these days of the month (e.g., 1, 15)",
+    "monthDaysPlaceholder": "e.g., 1, 15, 30"
+  },
+  "step5": {
+    "title": "Step 5: MQTT Broker Configuration",
+    "description": "Enter your MQTT broker details. This information is saved locally in your browser. For production, use environment variables.",
+    "hostLabel": "Host",
+    "portLabel": "Port",
+    "userLabel": "Username (optional)",
+    "passwordLabel": "Password (optional)",
+    "button": "Save and Start Scraping"
+  },
+  "weekdays": {
+    "mon": "Monday",
+    "tue": "Tuesday",
+    "wed": "Wednesday",
+    "thu": "Thursday",
+    "fri": "Friday",
+    "sat": "Saturday",
+    "sun": "Sunday"
+  },
+  "error": {
+    "title": "Error",
+    "pdfUrlRequired": "Please enter a PDF URL to continue.",
+    "noCutouts": "Please define at least one cutout before extracting text."
+  },
+  "success": {
+    "title": "Success",
+    "pdfConverted": "PDF has been converted to an image.",
+    "textExtracted": "Text has been successfully extracted from the tables.",
+    "scheduleSavedTitle": "Configuration Saved!",
+    "scheduleSavedDescription": "Your scraping schedule and settings are saved. The process will now run automatically."
+  },
+  "placeholder": {
+    "extractedText": "Row 1, Column 1 | Row 1, Column 2\nRow 2, Column 1 | Row 2, Column 2\n...\nThis is placeholder text for table {{index}}."
+  }
+}
