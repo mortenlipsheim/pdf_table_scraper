@@ -133,7 +133,8 @@ export default function Home() {
       setDocuments([initialDoc]);
       setSelectedDocId(initialDoc.id);
     }
-  }, [setDocuments, setSelectedDocId]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   
   useEffect(() => {
     document.title = t('app.title');
