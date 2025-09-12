@@ -58,31 +58,32 @@ export async function convertPdfToImage({ pdfDataUri }: { pdfDataUri: string }):
   return { imageDataUri };
 }
 
-type Cutout = {
+export type Cutout = {
     x: number;
     y: number;
     width: number;
     height: number;
 };
 
-type ExtractTextFromPdfCutoutsInput = {
+type ExtractTablesFromPdfCutoutsInput = {
     pdfDataUri: string;
     cutouts: Cutout[];
 };
 
-type ExtractedTextData = {
-    text: string;
+export type ExtractedTable = {
+    headers: string[];
+    rows: string[][];
 };
 
-type ExtractTextFromPdfCutoutsOutput = {
-    extractions: ExtractedTextData[];
+type ExtractTablesFromPdfCutoutsOutput = {
+    tables: ExtractedTable[];
 };
 
 /**
- * Extracts text from specified regions of a PDF's first page.
+ * Extracts tables from specified regions of a PDF's first page using coordinate-based logic.
  * This is a non-AI, client-side implementation using pdf.js.
  */
-export async function extractTextFromPdfCutouts(input: ExtractTextFromPdfCutoutsInput): Promise<ExtractTextFromPdfCutoutsOutput> {
+export async function extractTablesFromPdfCutouts(input: ExtractTablesFromPdfCutoutsInput): Promise<ExtractTablesFromPdfCutoutsOutput> {
     const { pdfDataUri, cutouts } = input;
 
     const pdfData = atob(pdfDataUri.substring(pdfDataUri.indexOf(',') + 1));
@@ -102,8 +103,21 @@ export async function extractTextFromPdfCutouts(input: ExtractTextFromPdfCutouts
     const scaledViewport = page.getViewport({ scale });
 
     const textContent = await page.getTextContent();
+    const pageTextItems = textContent.items.map(item => {
+        // The coordinates from getTextContent are in PDF point units.
+        // We need to transform them to the scaled viewport coordinates to match the cutouts.
+        const tx = pdfjsLib.Util.transform(scaledViewport.transform, item.transform);
+        return {
+            text: item.str,
+            x: tx[4],
+            y: tx[5],
+            height: item.height,
+            width: item.width,
+        };
+    });
 
-    const extractions: ExtractedTextData[] = cutouts.map(cutout => {
+
+    const tables: ExtractedTable[] = cutouts.map(cutout => {
         const [x1, y1, x2, y2] = [
             (cutout.x / 100) * scaledViewport.width,
             (cutout.y / 100) * scaledViewport.height,
@@ -111,22 +125,67 @@ export async function extractTextFromPdfCutouts(input: ExtractTextFromPdfCutouts
             ((cutout.y + cutout.height) / 100) * scaledViewport.height,
         ];
         
-        let extractedText = '';
-        for (const item of textContent.items) {
-            // The coordinates from getTextContent are in PDF point units.
-            // We need to transform them using the viewport's transform matrix.
-            const tx = pdfjsLib.Util.transform(scaledViewport.transform, item.transform);
-            
-            // Heuristic to check if the center of the text item is within the cutout box.
-            const itemX = tx[4];
-            const itemY = tx[5];
-            
-            if (itemX >= x1 && itemX <= x2 && itemY >= y1 && itemY <= y2) {
-                 extractedText += item.str + ' ';
-            }
+        // Filter items within the current cutout
+        const cutoutItems = pageTextItems.filter(item => {
+            const itemX = item.x;
+            const itemY = item.y;
+            return itemX >= x1 && itemX <= x2 && itemY >= y1 && itemY <= y2;
+        });
+
+        if (cutoutItems.length === 0) {
+          return { headers: [], rows: [] };
         }
-        return { text: extractedText.trim() };
+
+        // Group items by row (based on Y coordinate)
+        const rowMap = new Map<number, typeof cutoutItems>();
+        cutoutItems.forEach(item => {
+            const y = Math.round(item.y);
+            let found = false;
+            // Check for existing rows within a small tolerance
+            for (const key of rowMap.keys()) {
+                if (Math.abs(key - y) < 5) { // 5px tolerance for row alignment
+                    rowMap.get(key)!.push(item);
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                rowMap.set(y, [item]);
+            }
+        });
+
+        // Sort rows by Y coordinate
+        const sortedRows = Array.from(rowMap.values()).sort((a, b) => a[0].y - b[0].y);
+
+        if (sortedRows.length === 0) {
+          return { headers: [], rows: [] };
+        }
+
+        // First sorted row is the header
+        const headerRow = sortedRows[0].sort((a, b) => a.x - b.x);
+        const headers = headerRow.map(item => item.text);
+
+        // Define column boundaries based on header text midpoints
+        const columnBoundaries = headerRow.map((item, i) => {
+            const nextItem = headerRow[i + 1];
+            return nextItem ? (item.x + item.width / 2 + nextItem.x + nextItem.width / 2) / 2 : Infinity;
+        });
+        
+        // Process data rows
+        const dataRows: string[][] = sortedRows.slice(1).map(rowItems => {
+            const row = new Array(headers.length).fill('');
+            rowItems.forEach(item => {
+                let colIndex = columnBoundaries.findIndex(boundary => item.x < boundary);
+                if (colIndex === -1) colIndex = headers.length - 1; // Last column
+                
+                // Append text in case a cell has multiple text items
+                row[colIndex] = (row[colIndex] + ' ' + item.text).trim();
+            });
+            return row;
+        });
+
+        return { headers, rows: dataRows };
     });
 
-    return { extractions };
+    return { tables };
 }

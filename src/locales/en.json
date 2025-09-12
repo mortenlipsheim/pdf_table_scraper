@@ -25,19 +25,16 @@
   "step2": {
     "title": "Step 2: Define Data Cutouts",
     "description": "Click and drag on the image below to create rectangular cutouts for each section you want to extract data from. You can define multiple cutouts.",
-    "button": "Extract Raw Text",
+    "button": "Extract Tabular Data",
     "imageAlt": "Preview of the PDF document",
     "cutoutsDefined": "{{count}} cutout(s) defined.",
     "deleteCutoutAria": "Delete cutout {{index}}"
   },
   "step3": {
-    "title": "Step 3: Extract and Structure Data",
-    "description": "First, extract the raw text from the cutouts, then optionally use AI to structure it into a table.",
-    "rawExtractedTitle": "Raw Extracted Text (Cutout {{index}})",
-    "aiPromptLabel": "AI Structuring Prompt",
-    "aiPromptPlaceholder": "e.g., Structure this as a table with columns Puissance, Abonnement, and Prix du kWh.",
-    "aiStructureButton": "Structure Data with AI",
-    "structuredDataTitle": "Structured Data & MQTT Topics"
+    "title": "Step 3: Configure Extracted Data",
+    "description": "Review the extracted table data and configure the MQTT topics for each column.",
+    "structuredDataTitle": "Extracted Table (Cutout {{index}})",
+    "mqttTopicsTitle": "MQTT Topic Configuration"
   },
   "step4": {
     "title": "Step 4: Define Scraping Schedule",
@@ -56,7 +53,7 @@
   },
   "step5": {
     "title": "Environment Configuration",
-    "description": "For scheduled and AI-powered scraping to work, create a .env.local file in the root of your project and add the following variables:"
+    "description": "For scheduled scraping to work, create a .env.local file in the root of your project and add the following variables:"
   },
   "weekdays": {
     "mon": "Monday",
@@ -78,7 +75,7 @@
     "noCutouts": "Please define at least one cutout before extracting data.",
     "cannotDeleteLastDoc": "You cannot delete the last document.",
     "pdfConversionFailed": "Failed to convert the PDF to an image. Visual selection is disabled.",
-    "textExtractionFailed": "Failed to extract data from the PDF. Please check the console for details.",
+    "textExtractionFailed": "Failed to extract tabular data from the PDF. Please check the console for details.",
     "invalidUrl": "The provided URL is invalid or the PDF could not be fetched.",
     "imageConversionFailedTitle": "Image Conversion Failed",
     "imageConversionFailedDescription": "We could not convert the PDF to a preview image. Defining data cutouts is therefore disabled. Please try a different PDF or URL.",
@@ -88,7 +85,7 @@
   "success": {
     "title": "Success",
     "pdfConverted": "PDF has been converted to an image.",
-    "textExtracted": "Raw data has been successfully extracted from the cutouts.",
+    "textExtracted": "Table data has been successfully extracted from the cutouts.",
     "scheduleSavedTitle": "Configuration Saved!",
     "scheduleSavedDescription": "Your scraping schedule and settings are saved. The backend will now attempt to run the scraping process automatically."
   },
