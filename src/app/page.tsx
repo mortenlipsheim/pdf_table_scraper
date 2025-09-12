@@ -43,7 +43,6 @@ import {
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { useTranslation } from '@/hooks/use-translation';
 import { ImageCropper, type Cutout } from '@/components/image-cropper';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -58,6 +57,8 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
+import { convertPdfToImage } from '@/ai/flows/convert-pdf-flow';
+import { extractTextFromCutouts } from '@/ai/flows/extract-text-flow';
 
 type ExtractedTable = {
   cutoutIndex: number;
@@ -119,8 +120,6 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
   
-  const docImage = PlaceHolderImages.find((img) => img.id === 'doc-preview');
-
   useEffect(() => {
     document.title = t('app.title');
   }, [t, language]);
@@ -131,8 +130,45 @@ export default function Home() {
     if (!selectedDocId) return;
     setDocuments(docs => docs.map(doc => doc.id === selectedDocId ? updater(doc) : doc));
   }
+  
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-  const handleConvertToImage = () => {
+    setIsLoading(true);
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      try {
+        const pdfDataUri = event.target?.result as string;
+        const response = await convertPdfToImage({ pdfDataUri });
+        updateSelectedDoc(doc => ({
+          ...doc,
+          pdfUrl: file.name, // Show file name in input
+          imageUrl: response.imageDataUri,
+          cutouts: [],
+          extractedTables: [],
+        }));
+        toast({
+          title: t('success.title'),
+          description: t('success.pdfConverted'),
+        });
+      } catch (error) {
+        console.error('Error converting PDF:', error);
+        toast({
+          variant: 'destructive',
+          title: t('error.title'),
+          description: t('error.pdfConversionFailed'),
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+
+  const handleConvertToImage = async () => {
     if (!selectedDoc || !selectedDoc.pdfUrl) {
       toast({
         variant: 'destructive',
@@ -142,19 +178,51 @@ export default function Home() {
       return;
     }
     setIsLoading(true);
-    setTimeout(() => {
-       updateSelectedDoc(doc => ({
-        ...doc,
-        imageUrl: docImage?.imageUrl ?? null,
-        cutouts: [],
-        extractedTables: [],
-      }));
-      setIsLoading(false);
-      toast({
-        title: t('success.title'),
-        description: t('success.pdfConverted'),
+    try {
+      // Basic URL validation
+      const url = new URL(selectedDoc.pdfUrl);
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch PDF: ${response.statusText}`);
+      }
+      const blob = await response.blob();
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        try {
+          const pdfDataUri = event.target?.result as string;
+          const imageResponse = await convertPdfToImage({ pdfDataUri });
+          updateSelectedDoc(doc => ({
+            ...doc,
+            imageUrl: imageResponse.imageDataUri,
+            cutouts: [],
+            extractedTables: [],
+          }));
+          toast({
+            title: t('success.title'),
+            description: t('success.pdfConverted'),
+          });
+        } catch (error) {
+           console.error('Error converting PDF from URL:', error);
+           toast({
+            variant: 'destructive',
+            title: t('error.title'),
+            description: t('error.pdfConversionFailed'),
+          });
+        } finally {
+          setIsLoading(false);
+        }
+      }
+      reader.readAsDataURL(blob);
+
+    } catch(error) {
+       console.error('Error fetching or converting PDF from URL:', error);
+       toast({
+        variant: 'destructive',
+        title: t('error.title'),
+        description: t('error.invalidUrl'),
       });
-    }, 1500);
+      setIsLoading(false);
+    }
   };
   
   const setCutouts = (cutouts: Cutout[] | ((prev: Cutout[]) => Cutout[])) => {
@@ -164,8 +232,8 @@ export default function Home() {
     });
   }
 
-  const handleExtractText = () => {
-    if (!selectedDoc || selectedDoc.cutouts.length === 0) {
+  const handleExtractText = async () => {
+    if (!selectedDoc || !selectedDoc.imageUrl || selectedDoc.cutouts.length === 0) {
       toast({
         variant: 'destructive',
         title: t('error.title'),
@@ -174,19 +242,33 @@ export default function Home() {
       return;
     }
     setIsExtracting(true);
-    setTimeout(() => {
-      const newTables = selectedDoc.cutouts.map((_, index) => ({
+    try {
+      const response = await extractTextFromCutouts({
+        imageDataUri: selectedDoc.imageUrl,
+        cutouts: selectedDoc.cutouts,
+      });
+
+      const newTables = response.extractions.map((extraction, index) => ({
         cutoutIndex: index,
-        text: t('placeholder.extractedText', { index: index + 1 }),
+        text: extraction.text,
         mqttTopic: `pdf-scraper/${selectedDoc.name.replace(/\s+/g, '-')}/table-${index + 1}`,
       }));
+
       updateSelectedDoc(doc => ({ ...doc, extractedTables: newTables }));
-      setIsExtracting(false);
       toast({
         title: t('success.title'),
         description: t('success.textExtracted'),
       });
-    }, 2000);
+    } catch (error) {
+      console.error('Error extracting text:', error);
+      toast({
+        variant: 'destructive',
+        title: t('error.title'),
+        description: t('error.textExtractionFailed'),
+      });
+    } finally {
+      setIsExtracting(false);
+    }
   };
 
   const handleTopicChange = (index: number, newTopic: string) => {
@@ -234,6 +316,7 @@ export default function Home() {
     }
   }
 
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -336,26 +419,37 @@ export default function Home() {
                   <CardDescription>{t('step1.description')}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex w-full items-center space-x-2">
-                    <Input
-                      type="url"
-                      placeholder={t('step1.placeholder')}
-                      value={selectedDoc.pdfUrl}
-                      onChange={(e) => updateSelectedDoc(doc => ({...doc, pdfUrl: e.target.value}))}
-                      disabled={isLoading}
-                    />
-                    <Button
-                      onClick={handleConvertToImage}
-                      disabled={isLoading}
-                      className="w-48"
-                    >
-                      {isLoading ? (
-                        <Loader2 className="animate-spin" />
-                      ) : (
-                        t('step1.button')
-                      )}
-                    </Button>
-                  </div>
+                    <div className="flex w-full items-center space-x-2">
+                      <Input
+                        type="url"
+                        placeholder={t('step1.urlPlaceholder')}
+                        value={selectedDoc.pdfUrl}
+                        onChange={(e) => updateSelectedDoc(doc => ({...doc, pdfUrl: e.target.value, imageUrl: null, cutouts: [], extractedTables: []}))}
+                        disabled={isLoading}
+                      />
+                      <Button
+                        onClick={handleConvertToImage}
+                        disabled={isLoading}
+                        className="w-48"
+                      >
+                        {isLoading ? (
+                          <Loader2 className="animate-spin" />
+                        ) : (
+                          t('step1.buttonUrl')
+                        )}
+                      </Button>
+                    </div>
+                    <div className="relative flex items-center justify-center my-4">
+                        <Separator className="w-full" />
+                        <span className="absolute bg-background px-2 text-muted-foreground">{t('common.or')}</span>
+                    </div>
+                    <div>
+                        <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="application/pdf" className="hidden" />
+                        <Button onClick={() => fileInputRef.current?.click()} disabled={isLoading} variant="outline" className="w-full">
+                            {isLoading ? <Loader2 className="animate-spin mr-2" /> : <FileUp className="mr-2" />}
+                            {t('step1.buttonFile')}
+                        </Button>
+                    </div>
                 </CardContent>
               </Card>
 
@@ -558,3 +652,5 @@ export default function Home() {
     </div>
   );
 }
+
+    

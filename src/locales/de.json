@@ -17,9 +17,10 @@
   },
   "step1": {
     "title": "Schritt 1: PDF-Dokument bereitstellen",
-    "description": "Geben Sie die URL des PDF-Dokuments ein, das Sie verarbeiten möchten. Wir konvertieren es für Sie in ein Bild.",
-    "placeholder": "https://example.com/document.pdf",
-    "button": "In Bild umwandeln"
+    "description": "Geben Sie eine PDF-URL an oder laden Sie eine Datei hoch. Wir konvertieren die erste Seite für Sie in ein Bild.",
+    "urlPlaceholder": "https://example.com/document.pdf",
+    "buttonUrl": "Abrufen & konvertieren",
+    "buttonFile": "PDF hochladen & konvertieren"
   },
   "step2": {
     "title": "Schritt 2: Tabellenausschnitte definieren",
@@ -69,13 +70,17 @@
   },
   "common": {
     "delete": "Löschen",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "or": "ODER"
   },
   "error": {
     "title": "Fehler",
     "pdfUrlRequired": "Bitte geben Sie eine PDF-URL ein, um fortzufahren.",
     "noCutouts": "Bitte definieren Sie mindestens einen Ausschnitt, bevor Sie Text extrahieren.",
-    "cannotDeleteLastDoc": "Sie können das letzte Dokument nicht löschen."
+    "cannotDeleteLastDoc": "Sie können das letzte Dokument nicht löschen.",
+    "pdfConversionFailed": "Das PDF konnte nicht in ein Bild konvertiert werden. Bitte überprüfen Sie die Konsole für Details.",
+    "textExtractionFailed": "Fehler beim Extrahieren des Textes aus dem Bild. Bitte überprüfen Sie die Konsole für Details.",
+    "invalidUrl": "Die angegebene URL ist ungültig oder das PDF konnte nicht abgerufen werden."
   },
   "success": {
     "title": "Erfolg",
@@ -85,7 +90,7 @@
     "scheduleSavedDescription": "Ihr Extraktionszeitplan und Ihre Einstellungen wurden gespeichert. Der Prozess wird nun automatisch ausgeführt."
   },
   "placeholder": {
-    "extractedText": "Zeile 1, Spalte 1 | Zeile 1, Spalte 2\nZeile 2, Spalte 1 | Zeile 2, Spalte 2\n...\nDies ist Platzhaltertext für Tabelle {{index}}."
+    "extractedText": ""
   },
   "language": {
     "switcher": "Sprache ändern",
@@ -93,3 +98,5 @@
     "german": "Deutsch"
   }
 }
+
+    

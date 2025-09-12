@@ -17,9 +17,10 @@
   },
   "step1": {
     "title": "Step 1: Provide PDF Document",
-    "description": "Enter the URL of the PDF document you want to process. We'll convert it to an image for you.",
-    "placeholder": "https://example.com/document.pdf",
-    "button": "Convert to Image"
+    "description": "Provide a PDF by URL or upload a file. We'll convert the first page to an image for you.",
+    "urlPlaceholder": "https://example.com/document.pdf",
+    "buttonUrl": "Fetch & Convert",
+    "buttonFile": "Upload PDF & Convert"
   },
   "step2": {
     "title": "Step 2: Define Table Cutouts",
@@ -68,14 +69,18 @@
     "sun": "Sunday"
   },
   "common": {
-      "delete": "Delete",
-      "cancel": "Cancel"
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "or": "OR"
   },
   "error": {
     "title": "Error",
     "pdfUrlRequired": "Please enter a PDF URL to continue.",
     "noCutouts": "Please define at least one cutout before extracting text.",
-    "cannotDeleteLastDoc": "You cannot delete the last document."
+    "cannotDeleteLastDoc": "You cannot delete the last document.",
+    "pdfConversionFailed": "Failed to convert the PDF to an image. Please check the console for details.",
+    "textExtractionFailed": "Failed to extract text from the image. Please check the console for details.",
+    "invalidUrl": "The provided URL is invalid or the PDF could not be fetched."
   },
   "success": {
     "title": "Success",
@@ -85,7 +90,7 @@
     "scheduleSavedDescription": "Your scraping schedule and settings are saved. The process will now run automatically."
   },
   "placeholder": {
-    "extractedText": "Row 1, Column 1 | Row 1, Column 2\nRow 2, Column 1 | Row 2, Column 2\n...\nThis is placeholder text for table {{index}}."
+    "extractedText": ""
   },
   "language": {
     "switcher": "Change language",
@@ -93,3 +98,5 @@
     "german": "German"
   }
 }
+
+    
