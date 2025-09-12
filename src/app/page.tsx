@@ -256,7 +256,7 @@ export default function Home() {
 
       const newTables = response.extractions.map((extraction, index) => ({
         cutoutIndex: index,
-        pairs: extraction.pairs.map(pair => {
+        pairs: (extraction.pairs || []).map(pair => {
             const keySlug = pair.key.replace(/\s+/g, '-').toLowerCase();
             return {
                 ...pair,
@@ -551,7 +551,7 @@ export default function Home() {
                       <div key={tableIndex}>
                          <h3 className="text-lg font-semibold mb-4">{t('step3.tableTitle', { index: tableIndex + 1 })}</h3>
                         <div className="space-y-4">
-                            {table.pairs.map((pair, pairIndex) => (
+                            {table.pairs && table.pairs.map((pair, pairIndex) => (
                                 <div key={pairIndex} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
                                     <div className="space-y-2 md:col-span-2">
                                         <Label htmlFor={`mqtt-topic-${tableIndex}-${pairIndex}`}>
@@ -575,7 +575,7 @@ export default function Home() {
                                 </div>
                             ))}
                         </div>
-                        {table.pairs.length === 0 && (
+                        {(!table.pairs || table.pairs.length === 0) && (
                             <p className="text-muted-foreground">{t('step3.noDataExtracted')}</p>
                         )}
                         {tableIndex < selectedDoc.extractedTables.length - 1 && <Separator className="mt-6" />}
