@@ -661,31 +661,6 @@ export default function Home() {
                       </Button>
                     </CardFooter>
                   </Card>
-
-                   {/* Environment Configuration */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Settings className="text-primary" />
-                        {t('step5.title')}
-                      </CardTitle>
-                      <CardDescription>
-                        {t('step5.description')}
-                      </CardDescription>
-                    </CardHeader>
-                     <CardContent>
-                         <pre className="mt-2 w-full overflow-auto rounded-md border bg-secondary p-4 text-sm text-secondary-foreground">
-                            <code>
-{`# .env.local
-# MQTT Broker Details for scheduled scraping
-MQTT_HOST="your-broker-address"
-MQTT_PORT="1883"
-MQTT_USER="your-username"
-MQTT_PASSWORD="your-password"`}
-                            </code>
-                        </pre>
-                     </CardContent>
-                  </Card>
                 </>
               )}
             </>
