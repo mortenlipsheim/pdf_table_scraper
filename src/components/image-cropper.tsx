@@ -87,7 +87,7 @@ export function ImageCropper({
         ...prev,
         {
           ...currentRect,
-          id: new Date().toISOString(),
+          id: `cutout-${Date.now()}-${Math.random()}`,
           name: `Cutout ${prev.length + 1}`,
         },
       ]);
