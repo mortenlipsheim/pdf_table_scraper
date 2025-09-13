@@ -55,7 +55,6 @@ import { useTranslation } from '@/hooks/use-translation';
 import { ImageCropper, type Cutout } from '@/components/image-cropper';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
-import { Textarea } from '@/components/ui/textarea';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -69,15 +68,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
 import { fetchPdfFromUrl } from '@/ai/flows/fetch-pdf-flow';
-import { convertPdfToImage, extractTablesFromPdfCutouts, type ExtractedTable } from '@/lib/pdf-utils';
+import { convertPdfToImage, extractValuesFromPdfCutouts, type ExtractedCutout } from '@/lib/pdf-utils';
 
-
-type StructuredTable = {
-    cutoutIndex: number;
-    headers: string[];
-    rows: string[][];
-    mqttTopics: Record<string, string>;
-};
 
 type Schedule = {
   interval: number;
@@ -93,7 +85,7 @@ type DocumentConfig = {
   pdfDataUri: string | null;
   imageUrl: string | null;
   cutouts: Cutout[];
-  structuredTables: StructuredTable[];
+  extractedData: ExtractedCutout[];
   schedule: Schedule;
 };
 
@@ -104,7 +96,7 @@ const createNewDocument = (index: number): DocumentConfig => ({
     pdfDataUri: null,
     imageUrl: null,
     cutouts: [],
-    structuredTables: [],
+    extractedData: [],
     schedule: {
       interval: 1,
       unit: 'hours',
@@ -160,7 +152,7 @@ export default function Home() {
         pdfDataUri: pdfDataUri,
         imageUrl: imageDataUri,
         cutouts: [],
-        structuredTables: [],
+        extractedData: [],
       }));
       toast({
         title: t('success.title'),
@@ -180,7 +172,7 @@ export default function Home() {
         pdfDataUri: pdfDataUri,
         imageUrl: null,
         cutouts: [],
-        structuredTables: [],
+        extractedData: [],
       }));
     } finally {
       setIsLoading(false);
@@ -236,7 +228,7 @@ export default function Home() {
   const setCutouts = (cutouts: Cutout[] | ((prev: Cutout[]) => Cutout[])) => {
     updateSelectedDoc(doc => {
       const newCutouts = typeof cutouts === 'function' ? cutouts(doc.cutouts) : cutouts;
-      return {...doc, cutouts: newCutouts, structuredTables: []};
+      return {...doc, cutouts: newCutouts, extractedData: []};
     });
   }
 
@@ -251,28 +243,13 @@ export default function Home() {
     }
     setIsExtracting(true);
     try {
-      const response = await extractTablesFromPdfCutouts({
+      const response = await extractValuesFromPdfCutouts({
         pdfDataUri: selectedDoc.pdfDataUri,
         cutouts: selectedDoc.cutouts,
+        documentName: selectedDoc.name,
       });
 
-      const docNameSlug = selectedDoc.name.replace(/\s+/g, '-').toLowerCase();
-
-      const newStructuredTables = response.tables.map((table, index): StructuredTable => {
-        const mqttTopics: Record<string, string> = {};
-        table.headers.forEach(header => {
-            const headerSlug = header.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
-            mqttTopics[header] = `pdf-scraper/${docNameSlug}/cutout-${index + 1}/${headerSlug}`;
-        });
-        return {
-          cutoutIndex: index,
-          headers: table.headers,
-          rows: table.rows,
-          mqttTopics: mqttTopics,
-        }
-      });
-
-      updateSelectedDoc(doc => ({ ...doc, structuredTables: newStructuredTables }));
+      updateSelectedDoc(doc => ({ ...doc, extractedData: response.extractedCutouts }));
       toast({
         title: t('success.title'),
         description: t('success.textExtracted'),
@@ -289,17 +266,19 @@ export default function Home() {
       setIsExtracting(false);
     }
   };
-
-  const handleTopicChange = (cutoutIndex: number, header: string, newTopic: string) => {
+  
+  const handleTopicChange = (cutoutIndex: number, valueId: string, newTopic: string) => {
      updateSelectedDoc(doc => {
-        const updatedTables = doc.structuredTables.map(table => {
-            if (table.cutoutIndex === cutoutIndex) {
-                const updatedTopics = { ...table.mqttTopics, [header]: newTopic };
-                return { ...table, mqttTopics: updatedTopics };
+        const updatedExtractedData = doc.extractedData.map(cutoutData => {
+            if (cutoutData.cutoutIndex === cutoutIndex) {
+                const updatedValues = cutoutData.values.map(v => 
+                    v.id === valueId ? { ...v, topic: newTopic } : v
+                );
+                return { ...cutoutData, values: updatedValues };
             }
-            return table;
+            return cutoutData;
         });
-        return { ...doc, structuredTables: updatedTables };
+        return { ...doc, extractedData: updatedExtractedData };
      });
   };
 
@@ -402,7 +381,10 @@ export default function Home() {
                     <div className="flex-grow">
                       <Input 
                         value={doc.name} 
-                        onChange={e => setDocuments(docs => docs.map(d => d.id === doc.id ? {...d, name: e.target.value} : d))}
+                        onChange={e => {
+                          e.stopPropagation();
+                          setDocuments(docs => docs.map(d => d.id === doc.id ? {...d, name: e.target.value} : d));
+                        }}
                         className="border-none text-base font-medium focus-visible:ring-0"
                       />
                     </div>
@@ -454,7 +436,7 @@ export default function Home() {
                         type="url"
                         placeholder={t('step1.urlPlaceholder')}
                         value={selectedDoc.pdfUrl}
-                        onChange={(e) => updateSelectedDoc(doc => ({...doc, pdfUrl: e.target.value, pdfDataUri: null, imageUrl: null, cutouts: [], structuredTables: []}))}
+                        onChange={(e) => updateSelectedDoc(doc => ({...doc, pdfUrl: e.target.value, pdfDataUri: null, imageUrl: null, cutouts: [], extractedData: []}))}
                         disabled={isLoading}
                       />
                       <Button
@@ -536,8 +518,8 @@ export default function Home() {
                  )
               )}
 
-              {/* Step 3: Structured Data */}
-              {selectedDoc.structuredTables && selectedDoc.structuredTables.length > 0 && (
+              {/* Step 3: Extracted Data */}
+              {selectedDoc.extractedData && selectedDoc.extractedData.length > 0 && (
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -547,53 +529,43 @@ export default function Home() {
                     <CardDescription>{t('step3.description')}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    {selectedDoc.structuredTables.map((table, index) => {
-                      if (table.rows.length === 0) return null;
+                    {selectedDoc.extractedData.map((cutoutData) => {
+                      if (!cutoutData.values || cutoutData.values.length === 0) return null;
                       return (
-                      <div key={index}>
-                         <h3 className="text-lg font-semibold mb-2">{t('step3.structuredDataTitle', { index: index + 1 })}</h3>
+                      <div key={cutoutData.cutoutIndex}>
+                         <h3 className="text-lg font-semibold mb-2">{t('step3.valuesTitle', { index: cutoutData.cutoutIndex + 1 })}</h3>
                         
                          <div className="rounded-md border">
                            <Table>
                              <TableHeader>
                                <TableRow>
-                                 {table.headers.map(header => <TableHead key={header}>{header}</TableHead>)}
+                                 <TableHead>{t('step3.valueHeader')}</TableHead>
+                                 <TableHead>{t('step3.topicHeader')}</TableHead>
                                </TableRow>
                              </TableHeader>
                              <TableBody>
-                               {table.rows.map((row, rowIndex) => (
-                                 <TableRow key={rowIndex}>
-                                   {row.map((cell, cellIndex) => <TableCell key={cellIndex}>{cell}</TableCell>)}
+                               {cutoutData.values.map((value) => (
+                                 <TableRow key={value.id}>
+                                   <TableCell className="font-medium">{value.value}</TableCell>
+                                   <TableCell>
+                                     <Input 
+                                        value={value.topic}
+                                        onChange={(e) => handleTopicChange(cutoutData.cutoutIndex, value.id, e.target.value)}
+                                     />
+                                   </TableCell>
                                  </TableRow>
                                ))}
                              </TableBody>
                            </Table>
                          </div>
-
-                         <div className="mt-6">
-                            <h3 className="text-lg font-semibold mb-4">{t('step3.mqttTopicsTitle')}</h3>
-                            <div className="space-y-4">
-                                {table.headers.map(header => (
-                                    <div key={header} className="grid grid-cols-1 md:grid-cols-3 gap-2 items-center">
-                                        <Label htmlFor={`mqtt-topic-${index}-${header}`} className="font-semibold md:text-right md:col-span-1">{header}</Label>
-                                        <Input 
-                                            id={`mqtt-topic-${index}-${header}`}
-                                            value={table.mqttTopics[header] || ''}
-                                            onChange={e => handleTopicChange(index, header, e.target.value)}
-                                            className="md:col-span-2"
-                                        />
-                                    </div>
-                                ))}
-                            </div>
-                         </div>
-                        {index < selectedDoc.structuredTables.length - 1 && <Separator className="mt-6" />}
+                        {cutoutData.cutoutIndex < selectedDoc.extractedData.length - 1 && <Separator className="mt-6" />}
                       </div>
                     )})}
                   </CardContent>
                 </Card>
               )}
               
-              {selectedDoc.structuredTables && selectedDoc.structuredTables.length > 0 && (
+              {selectedDoc.extractedData && selectedDoc.extractedData.length > 0 && (
                 <>
                   {/* Step 4: Scheduling */}
                   <Card>

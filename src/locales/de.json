@@ -25,16 +25,17 @@
   "step2": {
     "title": "Schritt 2: Datenausschnitte definieren",
     "description": "Klicken und ziehen Sie auf dem Bild unten, um rechteckige Ausschnitte für jeden Bereich zu erstellen, aus dem Sie Daten extrahieren möchten. Sie können mehrere Ausschnitte definieren.",
-    "button": "Tabellendaten extrahieren",
+    "button": "Werte extrahieren",
     "imageAlt": "Vorschau des PDF-Dokuments",
     "cutoutsDefined": "{{count}} Ausschnitt(e) definiert.",
     "deleteCutoutAria": "Ausschnitt {{index}} löschen"
   },
   "step3": {
-    "title": "Schritt 3: Extrahierte Daten konfigurieren",
-    "description": "Überprüfen Sie die extrahierten Tabellendaten und konfigurieren Sie die MQTT-Themen für jede Spalte.",
-    "structuredDataTitle": "Extrahierte Tabelle (Ausschnitt {{index}})",
-    "mqttTopicsTitle": "MQTT-Themenkonfiguration"
+    "title": "Schritt 3: MQTT-Themen konfigurieren",
+    "description": "Überprüfen Sie die extrahierten Werte und konfigurieren Sie das MQTT-Thema für jeden Eintrag. Dieses Thema wird beim Veröffentlichen der Daten verwendet.",
+    "valuesTitle": "Extrahierte Werte (Ausschnitt {{index}})",
+    "valueHeader": "Wert",
+    "topicHeader": "MQTT-Thema"
   },
   "step4": {
     "title": "Schritt 4: Extraktionszeitplan definieren",
@@ -75,17 +76,15 @@
     "noCutouts": "Bitte definieren Sie mindestens einen Ausschnitt, bevor Sie Daten extrahieren.",
     "cannotDeleteLastDoc": "Sie können das letzte Dokument nicht löschen.",
     "pdfConversionFailed": "Das PDF konnte nicht in ein Bild konvertiert werden. Die visuelle Auswahl ist deaktiviert.",
-    "textExtractionFailed": "Fehler beim Extrahieren der Tabellendaten aus dem PDF. Bitte überprüfen Sie die Konsole für Details.",
+    "textExtractionFailed": "Fehler beim Extrahieren der Werte aus dem PDF. Bitte überprüfen Sie die Konsole für Details.",
     "invalidUrl": "Die angegebene URL ist ungültig oder das PDF konnte nicht abgerufen werden.",
     "imageConversionFailedTitle": "Bildkonvertierung fehlgeschlagen",
-    "imageConversionFailedDescription": "Wir konnten das PDF nicht in ein Vorschaubild konvertieren. Die Definition von Datenausschnitten ist daher deaktiviert. Bitte versuchen Sie ein anderes PDF oder eine andere URL.",
-    "noTextToStructure": "Kein roher Text zum Strukturieren vorhanden. Bitte extrahieren Sie zuerst Text.",
-    "aIErrorTitle": "KI-Strukturierungsfehler"
+    "imageConversionFailedDescription": "Wir konnten das PDF nicht in ein Vorschaubild konvertieren. Die Definition von Datenausschnitten ist daher deaktiviert. Bitte versuchen Sie ein anderes PDF oder eine andere URL."
   },
   "success": {
     "title": "Erfolg",
     "pdfConverted": "PDF wurde in ein Bild konvertiert.",
-    "textExtracted": "Tabellendaten wurden erfolgreich aus den Ausschnitten extrahiert.",
+    "textExtracted": "Werte wurden erfolgreich aus den Ausschnitten extrahiert.",
     "scheduleSavedTitle": "Konfiguration gespeichert!",
     "scheduleSavedDescription": "Ihr Extraktionszeitplan und Ihre Einstellungen wurden gespeichert. Das Backend wird nun versuchen, den Extraktionsprozess automatisch auszuführen."
   },

@@ -25,16 +25,17 @@
   "step2": {
     "title": "Step 2: Define Data Cutouts",
     "description": "Click and drag on the image below to create rectangular cutouts for each section you want to extract data from. You can define multiple cutouts.",
-    "button": "Extract Tabular Data",
+    "button": "Extract Values",
     "imageAlt": "Preview of the PDF document",
     "cutoutsDefined": "{{count}} cutout(s) defined.",
     "deleteCutoutAria": "Delete cutout {{index}}"
   },
   "step3": {
-    "title": "Step 3: Configure Extracted Data",
-    "description": "Review the extracted table data and configure the MQTT topics for each column.",
-    "structuredDataTitle": "Extracted Table (Cutout {{index}})",
-    "mqttTopicsTitle": "MQTT Topic Configuration"
+    "title": "Step 3: Configure MQTT Topics",
+    "description": "Review the extracted values and configure the MQTT topic for each item. This topic will be used when publishing the data.",
+    "valuesTitle": "Extracted Values (Cutout {{index}})",
+    "valueHeader": "Value",
+    "topicHeader": "MQTT Topic"
   },
   "step4": {
     "title": "Step 4: Define Scraping Schedule",
@@ -75,17 +76,15 @@
     "noCutouts": "Please define at least one cutout before extracting data.",
     "cannotDeleteLastDoc": "You cannot delete the last document.",
     "pdfConversionFailed": "Failed to convert the PDF to an image. Visual selection is disabled.",
-    "textExtractionFailed": "Failed to extract tabular data from the PDF. Please check the console for details.",
+    "textExtractionFailed": "Failed to extract values from the PDF. Please check the console for details.",
     "invalidUrl": "The provided URL is invalid or the PDF could not be fetched.",
     "imageConversionFailedTitle": "Image Conversion Failed",
-    "imageConversionFailedDescription": "We could not convert the PDF to a preview image. Defining data cutouts is therefore disabled. Please try a different PDF or URL.",
-    "noTextToStructure": "No raw text to structure. Please extract text first.",
-    "aIErrorTitle": "AI Structuring Error"
+    "imageConversionFailedDescription": "We could not convert the PDF to a preview image. Defining data cutouts is therefore disabled. Please try a different PDF or URL."
   },
   "success": {
     "title": "Success",
     "pdfConverted": "PDF has been converted to an image.",
-    "textExtracted": "Table data has been successfully extracted from the cutouts.",
+    "textExtracted": "Values have been successfully extracted from the cutouts.",
     "scheduleSavedTitle": "Configuration Saved!",
     "scheduleSavedDescription": "Your scraping schedule and settings are saved. The backend will now attempt to run the scraping process automatically."
   },

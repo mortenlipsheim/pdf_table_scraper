@@ -65,27 +65,36 @@ export type Cutout = {
     height: number;
 };
 
-export type ExtractedTable = {
-    headers: string[];
-    rows: string[][];
+// Represents a single extracted value and its configurable topic
+export type ExtractedValue = {
+  id: string; // Unique ID for React key
+  value: string;
+  topic: string;
 };
 
-type ExtractTablesFromPdfCutoutsInput = {
+// Represents all values extracted from a single cutout
+export type ExtractedCutout = {
+    cutoutIndex: number;
+    values: ExtractedValue[];
+};
+
+type ExtractValuesFromPdfCutoutsInput = {
     pdfDataUri: string;
     cutouts: Cutout[];
+    documentName: string;
 };
 
 
-type ExtractTablesFromPdfCutoutsOutput = {
-    tables: ExtractedTable[];
+type ExtractValuesFromPdfCutoutsOutput = {
+    extractedCutouts: ExtractedCutout[];
 };
 
 /**
- * Extracts tables from specified regions of a PDF's first page using coordinate-based logic.
+ * Extracts a flat list of text values from specified regions of a PDF's first page.
  * This is a non-AI, client-side implementation using pdf.js.
  */
-export async function extractTablesFromPdfCutouts(input: ExtractTablesFromPdfCutoutsInput): Promise<ExtractTablesFromPdfCutoutsOutput> {
-    const { pdfDataUri, cutouts } = input;
+export async function extractValuesFromPdfCutouts(input: ExtractValuesFromPdfCutoutsInput): Promise<ExtractValuesFromPdfCutoutsOutput> {
+    const { pdfDataUri, cutouts, documentName } = input;
 
     const pdfData = atob(pdfDataUri.substring(pdfDataUri.indexOf(',') + 1));
     const pdfBytes = new Uint8Array(pdfData.length);
@@ -106,20 +115,17 @@ export async function extractTablesFromPdfCutouts(input: ExtractTablesFromPdfCut
     const textContent = await page.getTextContent();
     const pageTextItems = textContent.items.map(item => {
         if (!('transform' in item) || !('str' in item)) return null;
-        // The coordinates from getTextContent are in PDF point units.
-        // We need to transform them to the scaled viewport coordinates to match the cutouts.
         const tx = pdfjsLib.Util.transform(scaledViewport.transform, item.transform);
         return {
             text: item.str,
             x: tx[4],
             y: tx[5],
-            height: item.height,
-            width: item.width,
         };
-    }).filter(item => item !== null && item.text.trim() !== '') as {text: string, x: number, y: number, height: number, width: number}[];
+    }).filter(item => item !== null && item.text.trim() !== '') as {text: string, x: number, y: number}[];
 
+    const docNameSlug = documentName.replace(/\s+/g, '-').toLowerCase();
 
-    const tables: ExtractedTable[] = cutouts.map(cutout => {
+    const extractedCutouts: ExtractedCutout[] = cutouts.map((cutout, cutoutIndex) => {
         const [x1, y1, x2, y2] = [
             (cutout.x / 100) * scaledViewport.width,
             (cutout.y / 100) * scaledViewport.height,
@@ -128,75 +134,30 @@ export async function extractTablesFromPdfCutouts(input: ExtractTablesFromPdfCut
         ];
         
         // Filter items within the current cutout
-        const cutoutItems = pageTextItems.filter(item => {
-            const itemX = item.x;
-            const itemY = item.y;
-            return itemX >= x1 && itemX <= x2 && itemY >= y1 && itemY <= y2;
+        const cutoutItems = pageTextItems
+          .filter(item => item.x >= x1 && item.x <= x2 && item.y >= y1 && item.y <= y2)
+          .sort((a,b) => a.y - b.y || a.x - b.x); // Sort by y then x
+
+        let cellCounter = 0;
+        const values: ExtractedValue[] = cutoutItems.flatMap(item => {
+          // Rule: If a string contains a space and looks like it could be multiple numbers, split it.
+          const potentialValues = item.text.includes(' ') ? item.text.split(/\s+/).filter(s => s) : [item.text];
+          
+          return potentialValues.map(val => {
+            const cellIndex = ++cellCounter;
+            return {
+              id: `${cutoutIndex}-${cellIndex}`,
+              value: val,
+              topic: `${docNameSlug}/cutout-${cutoutIndex + 1}/cell-${cellIndex}`
+            };
+          });
         });
 
-        if (cutoutItems.length === 0) {
-          return { headers: [], rows: [] };
-        }
-
-        // Group items by row (based on Y coordinate) with a tolerance
-        const rowMap = new Map<number, typeof cutoutItems>();
-        cutoutItems.sort((a, b) => a.y - b.y).forEach(item => {
-            let found = false;
-            // A larger tolerance helps group items on the same line
-            const tolerance = item.height * 0.5; 
-            for (const key of rowMap.keys()) {
-                if (Math.abs(key - item.y) < tolerance) { 
-                    const row = rowMap.get(key)!
-                    row.push(item);
-                    row.sort((a,b) => a.x - b.x); // Keep items in row sorted by x
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) {
-                rowMap.set(item.y, [item]);
-            }
-        });
-
-        // Sort rows by Y coordinate
-        const sortedRows = Array.from(rowMap.values()).sort((a, b) => a[0].y - b[0].y);
-
-        if (sortedRows.length === 0) {
-          return { headers: [], rows: [] };
-        }
-
-        // First sorted row is the header
-        const headerRowItems = sortedRows[0];
-        const headers = headerRowItems.map(item => item.text);
-        
-        // Define column boundaries based on header starting positions
-        const columnStarts = headerRowItems.map(item => item.x);
-        
-        // Process data rows
-        const dataRows: string[][] = sortedRows.slice(1).map(rowItems => {
-            const row = new Array(headers.length).fill('');
-            rowItems.forEach(item => {
-                // Find the correct column by checking which header start the item's x falls after
-                let colIndex = -1;
-                // A small tolerance to the left can help with alignment issues
-                const xTolerance = 5; 
-                for(let i = columnStarts.length - 1; i >= 0; i--) {
-                    if (item.x >= columnStarts[i] - xTolerance) {
-                        colIndex = i;
-                        break;
-                    }
-                }
-
-                if (colIndex !== -1) {
-                    // Append text in case a cell has multiple text items
-                    row[colIndex] = (row[colIndex] + ' ' + item.text).trim();
-                }
-            });
-            return row;
-        });
-
-        return { headers, rows: dataRows };
+        return {
+          cutoutIndex,
+          values,
+        };
     });
 
-    return { tables };
+    return { extractedCutouts };
 }
