@@ -55,7 +55,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/componentsui/alert-dialog';
+} from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
 import { fetchPdfFromUrl } from '@/ai/flows/fetch-pdf-flow';
 import { convertPdfToImage, extractValuesFromPdfCutouts, type ExtractedCutout, type Cutout } from '@/lib/pdf-utils';
@@ -707,3 +707,5 @@ export default function Home() {
     </div>
   );
 }
+
+    
