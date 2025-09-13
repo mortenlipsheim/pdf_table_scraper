@@ -66,8 +66,9 @@ export async function getDocuments(): Promise<DocumentConfig[]> {
 export async function saveDocuments(documents: DocumentConfig[]): Promise<void> {
   await ensureDbFile();
   try {
-    const parsed = z.array(DocumentransparentfigSchema).safeParse(documents);
+    const parsed = z.array(DocumentConfigSchema).safeParse(documents);
     if (!parsed.success) {
+      console.error("Attempted to save invalid document data:", parsed.error.format());
       throw new Error("Attempted to save invalid document data.");
     }
     const data = JSON.stringify(documents, null, 2);
