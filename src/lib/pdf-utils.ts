@@ -72,6 +72,7 @@ export type ExtractedValue = {
   id: string; // Unique ID for React key
   value: string;
   topic: string;
+  publish: boolean;
 };
 
 // Represents all values extracted from a single cutout
@@ -152,7 +153,8 @@ export async function extractValuesFromPdfCutouts(input: ExtractValuesFromPdfCut
             return {
               id: `${cutout.id}-${cellIndex}`,
               value: val,
-              topic: `${docNameSlug}/${cutoutNameSlug}/cell-${cellIndex}`
+              topic: `${docNameSlug}/${cutoutNameSlug}/cell-${cellIndex}`,
+              publish: false,
             };
           });
         });

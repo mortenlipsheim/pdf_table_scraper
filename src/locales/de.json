@@ -35,7 +35,8 @@
     "description": "Überprüfen Sie die extrahierten Werte und konfigurieren Sie das MQTT-Thema für jeden Eintrag. Dieses Thema wird beim Veröffentlichen der Daten verwendet.",
     "valuesTitle": "Extrahierte Werte ({{name}})",
     "valueHeader": "Wert",
-    "topicHeader": "MQTT-Thema"
+    "topicHeader": "MQTT-Thema",
+    "publishHeader": "Veröffentlichen?"
   },
   "step4": {
     "title": "Schritt 4: Extraktionszeitplan definieren",

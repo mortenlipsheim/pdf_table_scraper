@@ -281,6 +281,21 @@ export default function Home() {
      });
   };
 
+  const handlePublishChange = (cutoutIndex: number, valueId: string, shouldPublish: boolean) => {
+     updateSelectedDoc(doc => {
+        const updatedExtractedData = doc.extractedData.map(cutoutData => {
+            if (cutoutData.cutoutIndex === cutoutIndex) {
+                const updatedValues = cutoutData.values.map(v => 
+                    v.id === valueId ? { ...v, publish: shouldPublish } : v
+                );
+                return { ...cutoutData, values: updatedValues };
+            }
+            return cutoutData;
+        });
+        return { ...doc, extractedData: updatedExtractedData };
+     });
+  };
+
   const handleWeekdayChange = (day: string, checked: boolean) => {
     updateSelectedDoc(doc => {
       const newWeekdays = checked
@@ -539,6 +554,7 @@ export default function Home() {
                            <Table>
                              <TableHeader>
                                <TableRow>
+                                 <TableHead className="w-[100px]">{t('step3.publishHeader')}</TableHead>
                                  <TableHead>{t('step3.valueHeader')}</TableHead>
                                  <TableHead>{t('step3.topicHeader')}</TableHead>
                                </TableRow>
@@ -546,6 +562,12 @@ export default function Home() {
                              <TableBody>
                                {cutoutData.values.map((value) => (
                                  <TableRow key={value.id}>
+                                   <TableCell>
+                                     <Checkbox
+                                        checked={value.publish}
+                                        onCheckedChange={(checked) => handlePublishChange(cutoutData.cutoutIndex, value.id, !!checked)}
+                                     />
+                                   </TableCell>
                                    <TableCell className="font-medium">{value.value}</TableCell>
                                    <TableCell>
                                      <Input 

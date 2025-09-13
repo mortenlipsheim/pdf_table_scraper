@@ -35,7 +35,8 @@
     "description": "Review the extracted values and configure the MQTT topic for each item. This topic will be used when publishing the data.",
     "valuesTitle": "Extracted Values ({{name}})",
     "valueHeader": "Value",
-    "topicHeader": "MQTT Topic"
+    "topicHeader": "MQTT Topic",
+    "publishHeader": "Publish?"
   },
   "step4": {
     "title": "Step 4: Define Scraping Schedule",
