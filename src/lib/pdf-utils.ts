@@ -59,6 +59,8 @@ export async function convertPdfToImage({ pdfDataUri }: { pdfDataUri: string }):
 }
 
 export type Cutout = {
+    id: string;
+    name: string;
     x: number;
     y: number;
     width: number;
@@ -133,6 +135,8 @@ export async function extractValuesFromPdfCutouts(input: ExtractValuesFromPdfCut
             ((cutout.y + cutout.height) / 100) * scaledViewport.height,
         ];
         
+        const cutoutNameSlug = cutout.name.replace(/\s+/g, '-').toLowerCase();
+        
         // Filter items within the current cutout
         const cutoutItems = pageTextItems
           .filter(item => item.x >= x1 && item.x <= x2 && item.y >= y1 && item.y <= y2)
@@ -146,9 +150,9 @@ export async function extractValuesFromPdfCutouts(input: ExtractValuesFromPdfCut
           return potentialValues.map(val => {
             const cellIndex = ++cellCounter;
             return {
-              id: `${cutoutIndex}-${cellIndex}`,
+              id: `${cutout.id}-${cellIndex}`,
               value: val,
-              topic: `${docNameSlug}/cutout-${cutoutIndex + 1}/cell-${cellIndex}`
+              topic: `${docNameSlug}/${cutoutNameSlug}/cell-${cellIndex}`
             };
           });
         });
@@ -161,3 +165,5 @@ export async function extractValuesFromPdfCutouts(input: ExtractValuesFromPdfCut
 
     return { extractedCutouts };
 }
+
+    

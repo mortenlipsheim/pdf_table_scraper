@@ -42,7 +42,6 @@ import {
   File,
   AlertTriangle,
   Settings,
-  Sparkles,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -52,7 +51,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { useTranslation } from '@/hooks/use-translation';
-import { ImageCropper, type Cutout } from '@/components/image-cropper';
+import { ImageCropper } from '@/components/image-cropper';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -68,7 +67,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
 import { fetchPdfFromUrl } from '@/ai/flows/fetch-pdf-flow';
-import { convertPdfToImage, extractValuesFromPdfCutouts, type ExtractedCutout } from '@/lib/pdf-utils';
+import { convertPdfToImage, extractValuesFromPdfCutouts, type ExtractedCutout, type Cutout } from '@/lib/pdf-utils';
 
 
 type Schedule = {
@@ -479,7 +478,7 @@ export default function Home() {
                     <ImageCropper
                       imageUrl={selectedDoc.imageUrl}
                       cutouts={selectedDoc.cutouts}
-                      setCutouts={setCutouts as React.Dispatch<React.SetStateAction<Cutout[]>>}
+                      setCutouts={setCutouts}
                       disabled={isExtracting}
                     />
                   </CardContent>
@@ -531,9 +530,10 @@ export default function Home() {
                   <CardContent className="space-y-6">
                     {selectedDoc.extractedData.map((cutoutData) => {
                       if (!cutoutData.values || cutoutData.values.length === 0) return null;
+                      const cutoutName = selectedDoc.cutouts.find((c, i) => i === cutoutData.cutoutIndex)?.name || `Cutout ${cutoutData.cutoutIndex + 1}`;
                       return (
                       <div key={cutoutData.cutoutIndex}>
-                         <h3 className="text-lg font-semibold mb-2">{t('step3.valuesTitle', { index: cutoutData.cutoutIndex + 1 })}</h3>
+                         <h3 className="text-lg font-semibold mb-2">{t('step3.valuesTitle', { name: cutoutName })}</h3>
                         
                          <div className="rounded-md border">
                            <Table>
@@ -658,7 +658,8 @@ export default function Home() {
                      <CardContent>
                          <pre className="mt-2 w-full overflow-auto rounded-md border bg-secondary p-4 text-sm text-secondary-foreground">
                             <code>
-{`# MQTT Broker Details for scheduled scraping
+{`# .env.local
+# MQTT Broker Details for scheduled scraping
 MQTT_HOST="your-broker-address"
 MQTT_PORT="1883"
 MQTT_USER="your-username"
@@ -685,3 +686,5 @@ MQTT_PASSWORD="your-password"`}
     </div>
   );
 }
+
+    

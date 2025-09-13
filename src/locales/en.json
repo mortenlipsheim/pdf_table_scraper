@@ -33,7 +33,7 @@
   "step3": {
     "title": "Step 3: Configure MQTT Topics",
     "description": "Review the extracted values and configure the MQTT topic for each item. This topic will be used when publishing the data.",
-    "valuesTitle": "Extracted Values (Cutout {{index}})",
+    "valuesTitle": "Extracted Values ({{name}})",
     "valueHeader": "Value",
     "topicHeader": "MQTT Topic"
   },
@@ -94,3 +94,5 @@
     "german": "German"
   }
 }
+
+    

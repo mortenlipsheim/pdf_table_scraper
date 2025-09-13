@@ -33,7 +33,7 @@
   "step3": {
     "title": "Schritt 3: MQTT-Themen konfigurieren",
     "description": "Überprüfen Sie die extrahierten Werte und konfigurieren Sie das MQTT-Thema für jeden Eintrag. Dieses Thema wird beim Veröffentlichen der Daten verwendet.",
-    "valuesTitle": "Extrahierte Werte (Ausschnitt {{index}})",
+    "valuesTitle": "Extrahierte Werte ({{name}})",
     "valueHeader": "Wert",
     "topicHeader": "MQTT-Thema"
   },
@@ -94,3 +94,5 @@
     "german": "Deutsch"
   }
 }
+
+    
