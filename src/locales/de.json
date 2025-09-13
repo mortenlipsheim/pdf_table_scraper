@@ -40,17 +40,12 @@
   },
   "step4": {
     "title": "Schritt 4: Extraktionszeitplan definieren",
-    "description": "Richten Sie einen automatisierten Zeitplan zum Extrahieren der Daten ein. Der Prozess wird basierend auf Ihrer Konfiguration automatisch ausgeführt.",
-    "intervalLabel": "Alle",
-    "unitPlaceholder": "Einheit auswählen",
-    "units": {
-      "minutes": "Minuten",
-      "hours": "Stunden",
-      "days": "Tage"
-    },
-    "weekdaysLabel": "An diesen Wochentagen",
-    "monthDaysLabel": "An diesen Tagen des Monats (z. B. 1, 15)",
-    "monthDaysPlaceholder": "z.B. 1, 15, 30",
+    "description": "Richten Sie einen automatisierten Zeitplan zum Extrahieren der Daten ein.",
+    "descriptionDetail": "Die Extraktion wird an den ausgewählten Wochentagen ODER am ersten/letzten Tag des Monats zur angegebenen Zeit ausgeführt.",
+    "timeLabel": "Ausführungszeit (24h)",
+    "weekdaysLabel": "An diesen Wochentagen ausführen",
+    "firstDayOfMonth": "Am 1. Tag des Monats ausführen",
+    "lastDayOfMonth": "Am letzten Tag des Monats ausführen",
     "button": "Speichern und Extraktion starten"
   },
   "step5": {
@@ -95,5 +90,3 @@
     "german": "Deutsch"
   }
 }
-
-    

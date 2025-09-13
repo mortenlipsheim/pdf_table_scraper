@@ -71,10 +71,10 @@ import { convertPdfToImage, extractValuesFromPdfCutouts, type ExtractedCutout, t
 
 
 type Schedule = {
-  interval: number;
-  unit: 'minutes' | 'hours' | 'days';
+  time: string;
   weekdays: string[];
-  monthDays: string;
+  isFirstDayOfMonth: boolean;
+  isLastDayOfMonth: boolean;
 };
 
 type DocumentConfig = {
@@ -97,10 +97,10 @@ const createNewDocument = (index: number): DocumentConfig => ({
     cutouts: [],
     extractedData: [],
     schedule: {
-      interval: 1,
-      unit: 'hours',
+      time: '09:00',
       weekdays: [],
-      monthDays: '',
+      isFirstDayOfMonth: false,
+      isLastDayOfMonth: false,
     },
 });
 
@@ -480,7 +480,7 @@ export default function Home() {
               </Card>
 
               {/* Step 2: Define Cutouts */}
-              {selectedDoc.imageUrl ? (
+              {selectedDoc.imageUrl && (
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -516,20 +516,20 @@ export default function Home() {
                     </Button>
                   </CardFooter>
                 </Card>
-              ) : (
-                 selectedDoc.pdfDataUri && !isLoading && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-destructive">
-                                <AlertTriangle />
-                                {t('error.imageConversionFailedTitle')}
-                            </CardTitle>
-                             <CardDescription>
-                                {t('error.imageConversionFailedDescription')}
-                            </CardDescription>
-                        </CardHeader>
-                    </Card>
-                 )
+              )}
+              
+              {selectedDoc.pdfDataUri && !selectedDoc.imageUrl && !isLoading && (
+                  <Card>
+                      <CardHeader>
+                          <CardTitle className="flex items-center gap-2 text-destructive">
+                              <AlertTriangle />
+                              {t('error.imageConversionFailedTitle')}
+                          </CardTitle>
+                           <CardDescription>
+                              {t('error.imageConversionFailedDescription')}
+                          </CardDescription>
+                      </CardHeader>
+                  </Card>
               )}
 
               {/* Step 3: Extracted Data */}
@@ -601,45 +601,38 @@ export default function Home() {
                     <CardContent className="space-y-4">
                       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div className="space-y-2">
-                          <Label htmlFor="interval-value">{t('step4.intervalLabel')}</Label>
-                          <div className="flex items-center gap-2">
-                            <Input
-                              id="interval-value"
-                              type="number"
-                              min="1"
-                              value={selectedDoc.schedule.interval}
+                          <Label htmlFor="time">{t('step4.timeLabel')}</Label>
+                           <Input
+                              id="time"
+                              type="time"
+                              value={selectedDoc.schedule.time}
                               onChange={(e) =>
-                                updateSelectedDoc(doc => ({...doc, schedule: {...doc.schedule, interval: Math.max(1, parseInt(e.target.value, 10) || 1)}}))
+                                updateSelectedDoc(doc => ({...doc, schedule: {...doc.schedule, time: e.target.value}}))
                               }
-                              className="w-24"
+                              className="w-full"
                             />
-                            <Select
-                              value={selectedDoc.schedule.unit}
-                              onValueChange={(value) =>
-                                updateSelectedDoc(doc => ({...doc, schedule: {...doc.schedule, unit: value as Schedule['unit']}}))
-                              }
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder={t('step4.unitPlaceholder')} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="minutes">{t('step4.units.minutes')}</SelectItem>
-                                <SelectItem value="hours">{t('step4.units.hours')}</SelectItem>
-                                <SelectItem value="days">{t('step4.units.days')}</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
                         </div>
-                         <div className="space-y-2">
-                          <Label htmlFor="month-days">{t('step4.monthDaysLabel')}</Label>
-                          <Input
-                              id="month-days"
-                              placeholder={t('step4.monthDaysPlaceholder')}
-                              value={selectedDoc.schedule.monthDays}
-                              onChange={(e) =>
-                                updateSelectedDoc(doc => ({...doc, schedule: {...doc.schedule, monthDays: e.target.value}}))
-                              }
-                            />
+                         <div className="space-y-2 self-end">
+                            <div className="flex items-center space-x-2">
+                               <Checkbox
+                                id="first-day"
+                                checked={selectedDoc.schedule.isFirstDayOfMonth}
+                                onCheckedChange={(checked) => 
+                                  updateSelectedDoc(doc => ({...doc, schedule: {...doc.schedule, isFirstDayOfMonth: !!checked}}))
+                                }
+                              />
+                              <Label htmlFor="first-day" className="font-normal">{t('step4.firstDayOfMonth')}</Label>
+                            </div>
+                             <div className="flex items-center space-x-2">
+                               <Checkbox
+                                id="last-day"
+                                checked={selectedDoc.schedule.isLastDayOfMonth}
+                                onCheckedChange={(checked) => 
+                                  updateSelectedDoc(doc => ({...doc, schedule: {...doc.schedule, isLastDayOfMonth: !!checked}}))
+                                }
+                              />
+                              <Label htmlFor="last-day" className="font-normal">{t('step4.lastDayOfMonth')}</Label>
+                            </div>
                         </div>
                       </div>
                       <div className="space-y-2">
@@ -656,6 +649,9 @@ export default function Home() {
                             </div>
                           ))}
                         </div>
+                      </div>
+                       <div className="text-sm text-muted-foreground pt-2">
+                        {t('step4.descriptionDetail')}
                       </div>
                     </CardContent>
                     <CardFooter className="flex justify-end">
@@ -708,5 +704,3 @@ MQTT_PASSWORD="your-password"`}
     </div>
   );
 }
-
-    

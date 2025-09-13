@@ -40,17 +40,12 @@
   },
   "step4": {
     "title": "Step 4: Define Scraping Schedule",
-    "description": "Set up an automated schedule to scrape the data. The process will run automatically based on your configuration.",
-    "intervalLabel": "Run every",
-    "unitPlaceholder": "Select unit",
-    "units": {
-      "minutes": "Minutes",
-      "hours": "Hours",
-      "days": "Days"
-    },
-    "weekdaysLabel": "On these weekdays",
-    "monthDaysLabel": "On these days of the month (e.g., 1, 15)",
-    "monthDaysPlaceholder": "e.g., 1, 15, 30",
+    "description": "Set up an automated schedule to scrape the data.",
+    "descriptionDetail": "Scraping will run at the specified time on selected weekdays OR on the first/last day of the month.",
+    "timeLabel": "Time to run (24h)",
+    "weekdaysLabel": "Run on these weekdays",
+    "firstDayOfMonth": "Run on 1st day of month",
+    "lastDayOfMonth": "Run on last day of month",
     "button": "Save and Start Scraping"
   },
   "step5": {
@@ -95,5 +90,3 @@
     "german": "German"
   }
 }
-
-    
