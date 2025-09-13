@@ -1,0 +1,18 @@
+
+[
+  {
+    "id": "initial-doc",
+    "name": "Document 1",
+    "pdfUrl": "",
+    "pdfDataUri": null,
+    "imageUrl": null,
+    "cutouts": [],
+    "extractedData": [],
+    "schedule": {
+      "time": "09:00",
+      "weekdays": [],
+      "isFirstDayOfMonth": false,
+      "isLastDayOfMonth": false
+    }
+  }
+]

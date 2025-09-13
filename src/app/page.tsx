@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useTransition } from 'react';
 import {
   Card,
   CardContent,
@@ -21,13 +21,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   FileUp,
@@ -41,7 +34,7 @@ import {
   PlusCircle,
   File,
   AlertTriangle,
-  Settings,
+  RefreshCw,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -49,7 +42,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 import { useTranslation } from '@/hooks/use-translation';
 import { ImageCropper } from '@/components/image-cropper';
 import { useToast } from '@/hooks/use-toast';
@@ -63,30 +55,12 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+} from '@/componentsui/alert-dialog';
 import { cn } from '@/lib/utils';
 import { fetchPdfFromUrl } from '@/ai/flows/fetch-pdf-flow';
 import { convertPdfToImage, extractValuesFromPdfCutouts, type ExtractedCutout, type Cutout } from '@/lib/pdf-utils';
+import { getDocuments, saveDocuments, type DocumentConfig } from '@/lib/document-actions';
 
-
-type Schedule = {
-  time: string;
-  weekdays: string[];
-  isFirstDayOfMonth: boolean;
-  isLastDayOfMonth: boolean;
-};
-
-type DocumentConfig = {
-  id: string;
-  name: string;
-  pdfUrl: string;
-  pdfDataUri: string | null;
-  imageUrl: string | null;
-  cutouts: Cutout[];
-  extractedData: ExtractedCutout[];
-  schedule: Schedule;
-};
 
 const createNewDocument = (index: number): DocumentConfig => ({
     id: new Date().toISOString() + Math.random(),
@@ -109,31 +83,51 @@ export default function Home() {
   const { t, setLanguage, language } = useTranslation();
   const { toast } = useToast();
 
-  const [documents, setDocuments] = useLocalStorage<DocumentConfig[]>('documents', []);
-  const [selectedDocId, setSelectedDocId] = useLocalStorage<string | null>('selectedDocId', null);
+  const [documents, setDocuments] = useState<DocumentConfig[]>([]);
+  const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const [isClient, setIsClient] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   const [isLoading, setIsLoading] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
   
+  const loadDocs = async () => {
+    const docs = await getDocuments();
+    setDocuments(docs);
+    if (docs.length > 0 && !docs.some(d => d.id === selectedDocId)) {
+        const lastSelected = localStorage.getItem('selectedDocId');
+        setSelectedDocId(docs.find(d => d.id === lastSelected) ? lastSelected : docs[0].id);
+    } else if (docs.length === 0) {
+        // If there are no docs on the server, create one
+        const initialDoc = createNewDocument(1);
+        await saveDocuments([initialDoc]);
+        setDocuments([initialDoc]);
+        setSelectedDocId(initialDoc.id);
+    }
+  }
+
   useEffect(() => {
     setIsClient(true);
-    if (localStorage.getItem('documents') === null) {
-      const initialDoc = createNewDocument(1);
-      setDocuments([initialDoc]);
-      setSelectedDocId(initialDoc.id);
-    }
+    loadDocs();
   }, []);
   
   useEffect(() => {
     document.title = t('app.title');
-  }, [t, language]);
+    if (selectedDocId) {
+        localStorage.setItem('selectedDocId', selectedDocId);
+    }
+  }, [t, language, selectedDocId]);
   
   const selectedDoc = documents.find(doc => doc.id === selectedDocId);
   
   const updateSelectedDoc = (updater: (doc: DocumentConfig) => DocumentConfig) => {
     if (!selectedDocId) return;
-    setDocuments(docs => docs.map(doc => doc.id === selectedDocId ? updater(doc) : doc));
+    const newDocs = documents.map(doc => doc.id === selectedDocId ? updater(doc) : doc);
+    setDocuments(newDocs);
+
+    startTransition(async () => {
+        await saveDocuments(newDocs);
+    });
   }
   
   const processPdfData = async (pdfDataUri: string, sourceName: string) => {
@@ -306,22 +300,27 @@ export default function Home() {
   };
   
   const handleSaveAndSchedule = () => {
-    // In a real app, this would send the config to a backend service.
-    console.log("Saving configuration for document:", selectedDoc);
-    toast({
-        title: t('success.scheduleSavedTitle'),
-        description: t('success.scheduleSavedDescription'),
+    startTransition(async () => {
+      await saveDocuments(documents);
+      toast({
+          title: t('success.scheduleSavedTitle'),
+          description: t('success.scheduleSavedDescription'),
+      });
     });
   }
 
   const handleAddDocument = () => {
     const newDoc = createNewDocument(documents.length + 1);
-    setDocuments([...documents, newDoc]);
+    const newDocs = [...documents, newDoc];
+    setDocuments(newDocs);
     setSelectedDocId(newDoc.id);
+    startTransition(async () => {
+      await saveDocuments(newDocs);
+    });
   }
 
   const handleDeleteDocument = (docId: string) => {
-    if (documents.length === 1) {
+    if (documents.length <= 1) {
         toast({
             variant: 'destructive',
             title: t('error.title'),
@@ -329,17 +328,36 @@ export default function Home() {
         });
         return;
     }
-    setDocuments(docs => docs.filter(d => d.id !== docId));
+    const newDocs = documents.filter(d => d.id !== docId);
+    setDocuments(newDocs);
     if (selectedDocId === docId) {
-        setSelectedDocId(documents.find(d => d.id !== docId)?.id || null);
+        setSelectedDocId(newDocs[0]?.id || null);
     }
+    startTransition(async () => {
+        await saveDocuments(newDocs);
+    });
   }
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   if (!isClient) {
-    return null;
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+          <Loader2 className="animate-spin h-10 w-10 text-primary" />
+      </div>
+    );
   }
+
+  const handleDocNameChange = (docId: string, newName: string) => {
+    const newDocs = documents.map(d => (d.id === docId ? { ...d, name: newName } : d));
+    setDocuments(newDocs);
+  };
+
+  const handleDocNameBlur = () => {
+    startTransition(async () => {
+      await saveDocuments(documents);
+    });
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -349,7 +367,7 @@ export default function Home() {
             <h1 className="text-4xl font-bold tracking-tight text-center font-headline">
               {t('app.title')}
             </h1>
-            <div className="absolute right-0">
+            <div className="absolute right-0 flex items-center gap-2">
                <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="icon" aria-label={t('language.switcher')}>
@@ -379,9 +397,12 @@ export default function Home() {
            {/* Document Management */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <File className="text-primary" />
-                {t('docManager.title')}
+              <CardTitle className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <File className="text-primary" />
+                  {t('docManager.title')}
+                </div>
+                {isPending && <Loader2 className="animate-spin h-5 w-5 text-muted-foreground" />}
               </CardTitle>
               <CardDescription>{t('docManager.description')}</CardDescription>
             </CardHeader>
@@ -397,9 +418,10 @@ export default function Home() {
                         value={doc.name} 
                         onChange={e => {
                           e.stopPropagation();
-                          setDocuments(docs => docs.map(d => d.id === doc.id ? {...d, name: e.target.value} : d));
+                          handleDocNameChange(doc.id, e.target.value);
                         }}
-                        className="border-none text-base font-medium focus-visible:ring-0"
+                        onBlur={handleDocNameBlur}
+                        className="border-none text-base font-medium focus-visible:ring-0 bg-transparent"
                       />
                     </div>
                      <AlertDialog>
@@ -451,11 +473,11 @@ export default function Home() {
                         placeholder={t('step1.urlPlaceholder')}
                         value={selectedDoc.pdfUrl}
                         onChange={(e) => updateSelectedDoc(doc => ({...doc, pdfUrl: e.target.value, pdfDataUri: null, imageUrl: null, cutouts: [], extractedData: []}))}
-                        disabled={isLoading}
+                        disabled={isLoading || isPending}
                       />
                       <Button
                         onClick={handleConvertToImage}
-                        disabled={isLoading || !selectedDoc.pdfUrl}
+                        disabled={isLoading || isPending || !selectedDoc.pdfUrl}
                         className="w-48"
                       >
                         {isLoading ? (
@@ -471,7 +493,7 @@ export default function Home() {
                     </div>
                     <div>
                         <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="application/pdf" className="hidden" />
-                        <Button onClick={() => fileInputRef.current?.click()} disabled={isLoading} variant="outline" className="w-full">
+                        <Button onClick={() => fileInputRef.current?.click()} disabled={isLoading || isPending} variant="outline" className="w-full">
                             {isLoading ? <Loader2 className="animate-spin mr-2" /> : <FileUp className="mr-2" />}
                             {t('step1.buttonFile')}
                         </Button>
@@ -494,7 +516,7 @@ export default function Home() {
                       imageUrl={selectedDoc.imageUrl}
                       cutouts={selectedDoc.cutouts}
                       setCutouts={setCutouts}
-                      disabled={isExtracting}
+                      disabled={isExtracting || isPending}
                     />
                   </CardContent>
                   <CardFooter className="flex-col items-stretch gap-4 md:flex-row md:justify-end">
@@ -505,7 +527,7 @@ export default function Home() {
                      )}
                     <Button
                       onClick={handleExtractText}
-                      disabled={isExtracting || selectedDoc.cutouts.length === 0}
+                      disabled={isExtracting || isPending || selectedDoc.cutouts.length === 0}
                       className="w-full md:w-48"
                     >
                       {isExtracting ? (
@@ -564,6 +586,7 @@ export default function Home() {
                                  <TableRow key={value.id}>
                                    <TableCell>
                                      <Checkbox
+                                        disabled={isPending}
                                         checked={value.publish}
                                         onCheckedChange={(checked) => handlePublishChange(cutoutData.cutoutIndex, value.id, !!checked)}
                                      />
@@ -571,6 +594,7 @@ export default function Home() {
                                    <TableCell className="font-medium">{value.value}</TableCell>
                                    <TableCell>
                                      <Input 
+                                        disabled={isPending}
                                         value={value.topic}
                                         onChange={(e) => handleTopicChange(cutoutData.cutoutIndex, value.id, e.target.value)}
                                      />
@@ -605,6 +629,7 @@ export default function Home() {
                            <Input
                               id="time"
                               type="time"
+                              disabled={isPending}
                               value={selectedDoc.schedule.time}
                               onChange={(e) =>
                                 updateSelectedDoc(doc => ({...doc, schedule: {...doc.schedule, time: e.target.value}}))
@@ -616,6 +641,7 @@ export default function Home() {
                             <div className="flex items-center space-x-2">
                                <Checkbox
                                 id="first-day"
+                                disabled={isPending}
                                 checked={selectedDoc.schedule.isFirstDayOfMonth}
                                 onCheckedChange={(checked) => 
                                   updateSelectedDoc(doc => ({...doc, schedule: {...doc.schedule, isFirstDayOfMonth: !!checked}}))
@@ -626,6 +652,7 @@ export default function Home() {
                              <div className="flex items-center space-x-2">
                                <Checkbox
                                 id="last-day"
+                                disabled={isPending}
                                 checked={selectedDoc.schedule.isLastDayOfMonth}
                                 onCheckedChange={(checked) => 
                                   updateSelectedDoc(doc => ({...doc, schedule: {...doc.schedule, isLastDayOfMonth: !!checked}}))
@@ -642,6 +669,7 @@ export default function Home() {
                             <div key={day} className="flex items-center space-x-2">
                               <Checkbox
                                 id={`weekday-${day}`}
+                                disabled={isPending}
                                 checked={selectedDoc.schedule.weekdays.includes(day)}
                                 onCheckedChange={(checked) => handleWeekdayChange(day, !!checked)}
                               />
@@ -655,8 +683,8 @@ export default function Home() {
                       </div>
                     </CardContent>
                     <CardFooter className="flex justify-end">
-                      <Button onClick={handleSaveAndSchedule} className="w-full md:w-auto">
-                        <Save className="mr-2" />
+                      <Button onClick={handleSaveAndSchedule} disabled={isPending} className="w-full md:w-auto">
+                        {isPending ? <Loader2 className="animate-spin mr-2" /> : <Save className="mr-2" />}
                         {t('step4.button')}
                       </Button>
                     </CardFooter>

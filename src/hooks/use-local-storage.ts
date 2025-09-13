@@ -1,6 +1,10 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
+
+// This hook is no longer used for document storage but is kept for other potential uses,
+// like persisting the selected document ID.
 
 function getValue<T>(key: string, initialValue: T | (() => T)) {
   if (typeof window === 'undefined') {
